@@ -51,7 +51,7 @@ export default function PeoplePage() {
   return (
     <>
       <TopBar kicker="The board" title="Advisors" />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-row">
         <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-white/10 bg-ink/60 p-3">
           <div className="space-y-1">
             {ADVISORS.map((a) => (

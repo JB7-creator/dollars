@@ -22,27 +22,64 @@ export type AskInput = {
 export type AskResult = { answer: string; brain: string; persona: string };
 
 // ---------------------------------------------------------------- providers --
-type Provider = { name: string; url: string; key: string; model: string; reasoning?: string };
+type Provider = {
+  name: string;
+  url: string;
+  key: string;
+  model: string;
+  /** reasoning-effort cap, only for reasoning models (gpt-oss). */
+  reasoning?: string;
+  /** approximate input-tokens-per-minute ceiling on the free tier. */
+  tpm?: number;
+};
 
+/** gpt-oss models are reasoning models: without a low effort they burn the whole
+ * token budget on hidden thinking and return content:"". qwen/llama are instruct
+ * models and reject the parameter outright. */
 function reasoningEffortFor(model: string): string | undefined {
-  // gpt-oss models are reasoning models: without a low effort they burn the whole
-  // token budget on hidden thinking and return content:"".
-  // qwen/llama are instruct models and reject the parameter outright.
-  return /gpt-oss|o1|o3|o4/.test(model) ? "low" : undefined;
+  return /gpt-oss|^o1-|^o3-|^o4-/.test(model) ? "low" : undefined;
 }
 
+// Deliberate order: fastest first, strongest last. Every entry is verified to
+// answer on the keys we have (see scripts/benchmark-models.mjs).
 function providers(): Provider[] {
   const out: Provider[] = [];
   const groq = process.env.GROQ_API_KEY?.trim();
   if (groq) {
-    const model = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
+    const qwen = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
     out.push({
       name: "groq",
       url: "https://api.groq.com/openai/v1/chat/completions",
       key: groq,
-      model,
-      reasoning: reasoningEffortFor(model),
+      model: qwen,
+      reasoning: reasoningEffortFor(qwen),
+      tpm: 6200,
     });
+    // second Groq entry: a different model with its own token budget, so a
+    // per-minute limit on the first one does not cost us the whole request.
+    if (qwen !== "openai/gpt-oss-20b") {
+      out.push({
+        name: "groq",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        key: groq,
+        model: "openai/gpt-oss-20b",
+        reasoning: "low",
+        tpm: 7400,
+      });
+    }
+  }
+  const nv = process.env.NVIDIA_API_KEY?.trim();
+  if (nv) {
+    // Slower (~14s) but the strongest answers we get.
+    for (const model of ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-nano-3-30b-a3b"]) {
+      out.push({
+        name: "nvidia",
+        url: "https://integrate.api.nvidia.com/v1/chat/completions",
+        key: nv,
+        model,
+        tpm: 60000,
+      });
+    }
   }
   const gem = process.env.GEMINI_API_KEY?.trim();
   if (gem) {
@@ -51,6 +88,7 @@ function providers(): Provider[] {
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: gem,
       model: process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest",
+      tpm: 1000000,
     });
   }
   const or = process.env.OPENROUTER_API_KEY?.trim();
@@ -67,6 +105,33 @@ function providers(): Provider[] {
 
 export function brainStatus() {
   return providers().map((p) => `${p.name}:${p.model}`).join(" -> ") || "NO_KEYS";
+}
+
+/**
+ * Free-tier token-per-minute ceilings differ per model. Instead of failing on a
+ * big prompt, shrink the optional context until it fits, then retry.
+ * Measured ceilings (see scripts/benchmark-models.mjs):
+ *   groq qwen3-32b        ~7,000 TPM
+ *   groq gpt-oss-20b      ~8,000 TPM
+ *   nvidia nemotron-ultra  generous (~60k TPM)
+ */
+function approxTokens(msgs: Msg[]): number {
+  return Math.ceil(msgs.reduce((s, m) => s + m.content.length, 0) / 3.6);
+}
+
+/** Progressively drop the optional context blocks. The persona and the laws are never dropped. */
+function condense(input: AskInput, level: number): Msg[] {
+  const maxMemories = level === 0 ? 24 : level === 1 ? 10 : 5;
+  const maxTurns = level === 0 ? 6 : level === 1 ? 3 : 1;
+  const memCap = level === 0 ? 400 : 180;
+  const turnCap = level === 0 ? 1200 : 300;
+  const memories = (input.memories ?? []).slice(0, maxMemories).map((m) => m.slice(0, memCap));
+  const recentTurns = (input.recentTurns ?? []).slice(-maxTurns).map((t) => ({
+    persona: t.persona,
+    user_msg: t.user_msg.slice(0, 240),
+    reply: t.reply.slice(0, turnCap),
+  }));
+  return buildMessages({ ...input, memories, recentTurns });
 }
 
 async function chat(p: Provider, messages: Msg[], maxTokens: number, signal: AbortSignal) {
@@ -152,23 +217,45 @@ export async function ask(input: AskInput): Promise<AskResult> {
   if (!ADVISOR_IDS.includes(input.persona)) {
     throw new Error(`unknown persona "${input.persona}"`);
   }
-  const messages = buildMessages(input);
   const maxTokens = input.maxTokens ?? 2400;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 180_000);
 
   let lastErr: Error | null = null;
   const failures: string[] = [];
+  let condenseLevel = 0;
+
   for (const p of list) {
-    try {
-      const answer = await chat(p, messages, maxTokens, ctrl.signal);
-      clearTimeout(timer);
-      return { answer, brain: p.name, persona: input.persona };
-    } catch (e) {
-      lastErr = e as Error;
-      failures.push((e as Error).message.slice(0, 200));
+    // Retry the SAME provider with a smaller prompt when the free-tier
+    // token-per-minute ceiling is the blocker (HTTP 413), otherwise move on.
+    while (condenseLevel <= 2) {
+      const messages = condenseLevel === -1 ? buildMessages(input) : condense(input, condenseLevel);
+      const fits = p.tpm ? approxTokens(messages) < p.tpm * 0.92 : true;
+      try {
+        if (!fits) {
+          condenseLevel += 1;
+          continue;
+        }
+        const answer = await chat(p, messages, maxTokens, ctrl.signal);
+        clearTimeout(timer);
+        return { answer, brain: p.name, persona: input.persona };
+      } catch (e) {
+        const err = e as Error;
+        const msg = err.message;
+        lastErr = err;
+        failures.push(`${p.name}/${p.model}: ${msg.slice(0, 160)}`);
+        // 413 = prompt over this model's TPM budget: shrink and retry the same model
+        if (msg.includes("HTTP 413") && condenseLevel < 2) {
+          condenseLevel += 1;
+          continue;
+        }
+        // 429 / 401 / 404 = this provider is done: move to the next one
+        break;
+      }
     }
+    condenseLevel = 0;
   }
+
   clearTimeout(timer);
   throw new Error(
     lastErr ? `all providers failed: ${failures.join(" | ")}` : "no provider available",

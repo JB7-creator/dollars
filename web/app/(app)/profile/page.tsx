@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Save, RefreshCw } from "lucide-react";
 import type { BossState } from "@/lib/types";
 import { TopBar } from "@/components/rail";
+import { AvatarUploader } from "@/components/avatar";
 
 const FIELDS: { key: keyof Profile; label: string; area?: boolean }[] = [
   { key: "name", label: "Name" },
@@ -31,12 +32,14 @@ export default function ProfilePage() {
   const [form, setForm] = useState<Profile>({});
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
+  const [avatar, setAvatar] = useState("");
 
   async function load() {
     const res = await fetch("/api/profile", { cache: "no-store" });
     const d = await res.json();
     setState(d.state ?? null);
     const p = d.profile ?? {};
+    setAvatar(p.avatar_url ?? "");
     setForm(Object.fromEntries(FIELDS.map((f) => [f.key, p[f.key] ?? ""])));
   }
 
@@ -85,6 +88,17 @@ export default function ProfilePage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
+          <div className="panel p-5 md:col-span-2">
+            <AvatarUploader
+              currentUrl={avatar}
+              name={state?.profile?.name || form.name}
+              onSaved={(url) => {
+                setAvatar(url);
+                setMsg("picture updated — the board sees it everywhere now");
+                load();
+              }}
+            />
+          </div>
           {FIELDS.map((f) => (
             <label key={f.key} className="block">
               <div className="kicker mb-1.5">{f.label}</div>

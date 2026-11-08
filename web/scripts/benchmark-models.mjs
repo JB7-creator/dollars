@@ -1,49 +1,56 @@
-import { readFileSync } from "node:fs";
-for (const l of readFileSync(".env.local", "utf8").split("\n")) {
-  const m = l.match(/^([A-Z_]+)=(.*)$/);
-  if (m) process.env[m[1]] = m[2].trim();
+// Build a tiny test PNG, POST it to /api/avatar, confirm the URL comes back.
+//   cd web && node scripts/benchmark-models.mjs
+import { deflateSync } from "node:zlib";
+
+function crc32(buf) {
+  let c, crc = 0xffffffff;
+  for (let n = 0; n < buf.length; n++) {
+    c = (crc ^ buf[n]) & 0xff;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }
-
-const MODELS = [
-  ["openai/gpt-oss-20b", "low"],
-  ["openai/gpt-oss-120b", "low"],
-  ["qwen/qwen3.8-27b", undefined],
-];
-
-const PROMPT = `Billy is a Year 2.1 CS student in Kenya with six exams in November 2026 and he has missed
-classes. His units: SCO 202 Event-Driven Programming, SCO 212 Probability and Statistics,
-SMA 200 Calculus II, SCO 200 OOP II, SCO 206 Database Systems, SCO 208 OOA&D.
-He has 5 executed blocks out of 6 planned this week and 1 rep logged. He asks:
-"Be brutal. What happens if I don't read? And what do I do today?"
-
-Answer in max 150 words. Start with "Billy," then get to the point. No pep talk.`;
-
-for (const [model, effort] of MODELS) {
-  const body = {
-    model,
-    messages: [
-      { role: "system", content: "You are a brutally honest academic and business coach. Plain English. Short sentences. Cite only real things." },
-      { role: "user", content: PROMPT },
-    ],
-    max_tokens: 700,
-    temperature: 0.7,
-  };
-  if (effort) body.reasoning_effort = effort;
-  const t = Date.now();
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-      },
-      body: JSON.stringify(body),
-    });
-    const j = await res.json();
-    const text = j.choices?.[0]?.message?.content;
-    console.log(`\n===== ${model} (${((Date.now() - t) / 1000).toFixed(1)}s, ${res.status}) =====`);
-    console.log(text ? text.slice(0, 700) : JSON.stringify(j).slice(0, 250));
-  } catch (e) {
-    console.log(`\n===== ${model} ERROR =====`, e.message.slice(0, 200));
+function chunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+}
+const W = 64, H = 64;
+const raw = Buffer.alloc(H * (1 + W * 4));
+for (let y = 0; y < H; y++) {
+  raw[y * (1 + W * 4)] = 0;
+  for (let x = 0; x < W; x++) {
+    const o = y * (1 + W * 4) + 1 + x * 4;
+    const dx = x - 32, dy = y - 32;
+    const inCircle = dx * dx + dy * dy < 28 * 28;
+    raw[o] = inCircle ? 220 : 30;      // gold face
+    raw[o + 1] = inCircle ? 170 : 12;
+    raw[o + 2] = inCircle ? 60 : 14;
+    raw[o + 3] = 255;
   }
 }
+const png = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  chunk("IHDR", (() => {
+    const b = Buffer.alloc(13);
+    b.writeUInt32BE(W, 0); b.writeUInt32BE(H, 4);
+    b[8] = 8; b[9] = 6; b[10] = 0; b[11] = 0; b[12] = 0;
+    return b;
+  })()),
+  chunk("IDAT", deflateSync(raw)),
+  chunk("IEND", Buffer.alloc(0)),
+]);
+const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
+console.log(`test png: ${png.length} bytes`);
+
+const res = await fetch("http://localhost:3000/api/avatar", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ dataUrl }),
+});
+const j = await res.json();
+console.log(res.status, j.error ?? `ok -> ${String(j.avatar_url).slice(0, 80)}`);

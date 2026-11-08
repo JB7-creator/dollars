@@ -21,7 +21,7 @@ export type Distraction = { id: string; ts: string; source: string; minutes: num
 const EMPTY_PROFILE: Profile = {
   name: "", place: "", age: "", story: "", identity: "", skills_now: "", skills_target: "",
   rolemodels: "", fear: "", why_goal: "", hours: "", one_problem: "", goal_12m: "",
-  exam_note: "", tone: "brutal", onboarded: "false",
+  exam_note: "", avatar_url: "", tone: "brutal", onboarded: "false",
 };
 
 /** The Python agent uses legacy key names; the web schema uses the full set. */

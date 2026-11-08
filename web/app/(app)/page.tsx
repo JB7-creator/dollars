@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw, Zap, GraduationCap } from "lucide-react";
+import { RefreshCw, Zap, GraduationCap, MessageSquarePlus } from "lucide-react";
 import type { BossState } from "@/lib/types";
 import { Ring, StatCard, Heatmap } from "@/components/metrics";
 import { PipelineStrip, Brief } from "@/components/pipeline";
@@ -84,6 +84,9 @@ export default function DashboardPage() {
             One problem at a time. Everything else is noise until this one moves.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/chat" className="btn-gold inline-flex">
+              <MessageSquarePlus className="h-3.5 w-3.5" /> Talk to the board — one on one
+            </Link>
             <button onClick={() => runStage("morning")} className="btn-ghost inline-flex" disabled={busy}>
               <Zap className="h-3.5 w-3.5" /> Run the morning gate
             </button>

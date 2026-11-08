@@ -6,6 +6,8 @@ import {
   LayoutDashboard, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
   FolderKanban,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -22,14 +24,26 @@ const NAV = [
 
 export function Rail() {
   const pathname = usePathname();
+  const [me, setMe] = useState<{ name: string; avatar_url: string } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/profile", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        const p = d.profile ?? {};
+        setMe({ name: p.name ?? "", avatar_url: p.avatar_url ?? "" });
+      })
+      .catch(() => {});
+  }, [pathname]);
+
   return (
     <aside className="flex w-[220px] shrink-0 flex-col border-r border-white/10 bg-ink">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="grid h-8 w-8 place-items-center rounded-xl bg-gold font-display text-sm font-bold text-ink">
-          B
-        </div>
-        <div>
-          <div className="font-display text-sm font-semibold tracking-wide text-white">BOSS</div>
+        <Avatar url={me?.avatar_url || undefined} name={me?.name || "B"} size={34} />
+        <div className="min-w-0">
+          <div className="truncate font-display text-sm font-semibold tracking-wide text-white">
+            {me?.name || "BOSS"}
+          </div>
           <div className="text-[10px] uppercase tracking-[.16em] text-white/35">Board Room</div>
         </div>
       </div>
