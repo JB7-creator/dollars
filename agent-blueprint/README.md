@@ -17,7 +17,8 @@
 | `05-DASHBOARD-AND-PIPELINE.md` | The dashboard design system and the SYNC→PLAN→REPS→REVIEW→MEMORY→WEEK pipeline |
 | `06-BOARD-DOCTRINE.md` | **The doctrine.** Every named framework, who it belongs to, what is VERBATIM / PARAPHRASE / INTERPRETATION, the brutal-truth engine, and the forbidden list of claims the system must never emit |
 | `07-STUDY-FOCUS-SYSTEM.md` | Evidence-based exam planning + anti-distraction: retrieval practice, spaced repetition, deep-work blocks, the distraction attack surface, and the exam sprint spec |
-| `08-HOSTING-AND-SUPABASE.md` | Deploying on Netlify/Vercel + Supabase: the SQL, RLS, keys, function limits, cost, and the honest Vercel-vs-Netlify verdict |
+| `10-EXAM-RECOVERY-TO-70.md` | The six-unit recovery plan: gap analysis per unit, the 70+ sprint protocol, where to get real materials, the brutal outcomes arithmetic, and the agent's behaviour during exam season |
+| `08-HOSTING-AND-SUPABASE.md` | Deploying on Vercel/Netlify + Supabase: the SQL, RLS, keys, function limits, cost, and the honest Vercel-vs-Netlify verdict |
 | `09-PRODUCTIVITY-OS.md` | Why accountability systems fail, the minimum effective loop, the five daily gates, ranked metrics with anti-gaming rules, and the 4-phase 12-month arc |
 
 ## Where the code lives
@@ -29,7 +30,7 @@
 | `web/lib/personas.ts` | The advisor bodies + the GROUNDING_LAW, SUPERVISOR_LAW and attribution law |
 | `web/lib/master-profile.ts` | His own words → the operating context every advisor reads |
 | `web/lib/store.ts` | One store, two backends: Supabase (hosted) or the Python CLI (local) |
-| `web/scripts/seed.ts` | One command that seeds his profile, projects and memories into Supabase |
+| `web/scripts/seed.ts` | One command that seeds his profile, exam units, projects and memories into Supabase |
 | `boss-agent/` | The local Python twin: Google OAuth sync, SQLite truth, the same brain |
 | `supabase/migrations/0001_boss_schema.sql` | **The SQL to run in the Supabase SQL editor** (13 tables, RLS, indexes, FTS) |
 | `DEPLOY.md` | Step-by-step: SQL → keys → seed → Netlify/Vercel, with cost |

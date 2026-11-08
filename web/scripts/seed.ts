@@ -6,16 +6,49 @@
  *
  * Re-runnable: everything is an upsert on conflict of the natural key.
  */
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-const UID = process.env.BOSS_USER_ID?.trim();
+// Load .env.local / .env ourselves so `npm run seed` needs no extra deps or flags.
+for (const file of [".env.local", ".env"]) {
+  const path = resolve(process.cwd(), file);
+  if (!existsSync(path)) continue;
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].trim();
+  }
+}
+
+const argv = process.argv.slice(2);
+const flag = (name: string) => {
+  const i = argv.indexOf(`--${name}`);
+  return i !== -1 ? argv[i + 1] : undefined;
+};
+
+const URL =
+  flag("url") ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+  "";
+const SERVICE =
+  flag("service-key") ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+  "";
+const UID = flag("uid") || process.env.BOSS_USER_ID?.trim() || "";
 
 if (!URL || !SERVICE || !UID) {
   console.error(
-    "Missing env. Set NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and BOSS_USER_ID.\n" +
-      "BOSS_USER_ID = Supabase Dashboard -> Authentication -> Users -> User UID.",
+    "\nMissing env. Three ways to give them:\n\n" +
+      "  1. Fill them into web/.env.local:\n" +
+      "       NEXT_PUBLIC_SUPABASE_URL=https://cxhprqxeagyohooiilfc.supabase.co\n" +
+      "       SUPABASE_SERVICE_ROLE_KEY=<service_role key>\n" +
+      "       BOSS_USER_ID=<User UID>\n\n" +
+      "  2. Or run with flags:\n" +
+      "       npm run seed -- --uid <UUID> --service-key <KEY>\n\n" +
+      "  3. Where to find them:\n" +
+      "       URL + service_role key -> Supabase -> Project Settings -> API\n" +
+      "       BOSS_USER_ID          -> Supabase -> Authentication -> Users -> click your\n" +
+      "                              user -> User UID (a uuid like a1b2c3d4-...)\n",
   );
   process.exit(1);
 }
@@ -26,7 +59,7 @@ const PROFILE = {
   id: UID,
   name: "Billy",
   age: "20",
-  place: "Kenya — Computer Science, university Year 2.1",
+  place: "Kenya — Mama Ngina University College, Computer Science Year 2.1",
   identity:
     "an exceptional AI / technology engineer who also understands business, who executes " +
     "consistently instead of staying trapped in planning",
@@ -56,11 +89,37 @@ const PROFILE = {
     "each; MNUC past 1,000 users or a clear decision to kill it; first steady freelancing " +
     "revenue from Vector One",
   one_problem:
-    "Getting MNUC Marketplace from 100 to 1,000 users by giving students a real reason to return",
-  exam_note: "Not set — update on the Study page when dates are known",
+    "Catch up all six Year 2.1 units from zero and score 70+ in each — nothing else runs until that is true",
+  exam_note:
+    "SIX exams, November 2026, Mama Ngina University College: SCO 202 Event-Driven Programming, " +
+    "SCO 212 Probability and Statistics, SMA 200 Calculus II, SCO 200 OOP II, " +
+    "SCO 206 Database Systems, SCO 208 OOA&D. He has MISSED CLASSES and has no mastery of the " +
+    "lecture content. Target: 70+ in every unit. He is not a beginner programmer — he has shipped " +
+    "real projects — but he has not covered this syllabus.",
   tone: "brutal",
   onboarded: true,
 };
+
+// Six exam units. confidence is his honest self-rating (1..5) and drives the allocation:
+// hours per unit = weight x (5 - confidence), so the weak AND heavy units get the most time.
+const EXAMS: { subject: string; weight: number; confidence: number }[] = [
+  { subject: "SCO 206 Database Systems", weight: 3, confidence: 2 },
+  { subject: "SCO 208 OOA&D", weight: 3, confidence: 2 },
+  { subject: "SCO 200 OOP II", weight: 3, confidence: 3 },
+  { subject: "SCO 202 Event-Driven Programming", weight: 3, confidence: 2 },
+  { subject: "SCO 212 Probability and Statistics", weight: 5, confidence: 1 },
+  { subject: "SMA 200 Calculus II", weight: 5, confidence: 1 },
+];
+
+const CURRICULUM: [string, string][] = [
+  ["goal", "Score 70+ in ALL SIX units at Mama Ngina University College, November 2026 — SCO 202, SCO 212, SMA 200, SCO 200, SCO 206, SCO 208"],
+  ["goal", "The one problem right now is the exam catch-up. Every other project is paused until the exams are done."],
+  ["pattern", "Missed classes for all six units — no assumption of lecture mastery is allowed"],
+  ["situation", "Six exams in November 2026; venue is not part of the required information"],
+  ["preference", "Learning sequence that works: Foundation -> Definitions -> Explanation -> Worked Examples -> Practical Application -> Practice Questions -> Active Recall -> Exam Assessment -> Revision"],
+  ["preference", "Programming units require coding and explanation; mathematics requires independent step-by-step calculation; DB requires SQL and normalisation; OOA&D requires UML construction, not just reading"],
+  ["value", "Do not claim he understands a topic until he demonstrates it independently"],
+];
 
 const PROJECTS = [
   {
@@ -151,6 +210,23 @@ async function main() {
   }
   console.log(`${PROJECTS.length} projects upserted`);
 
+  for (const e of EXAMS) {
+    // the (user_id, subject) unique constraint may not exist on an older table,
+    // so do the upsert by hand instead of relying on onConflict.
+    const { data: found } = await db
+      .from("exam_subjects")
+      .select("id")
+      .eq("user_id", UID)
+      .eq("subject", e.subject)
+      .maybeSingle();
+    const row = { ...e, user_id: UID, status: "planned" };
+    const res = found
+      ? await db.from("exam_subjects").update(row).eq("id", found.id)
+      : await db.from("exam_subjects").insert(row);
+    if (res.error) throw new Error(`exam/${e.subject}: ${res.error.message}`);
+  }
+  console.log(`${EXAMS.length} exam units upserted`);
+
   // avoid duplicate memory rows: skip if the same text is already stored
   const { data: existing } = await db
     .from("memories")
@@ -158,7 +234,7 @@ async function main() {
     .eq("user_id", UID)
     .eq("active", true);
   const have = new Set((existing ?? []).map((r) => String(r.text)));
-  const rows = MEMORIES.filter(([, t]) => !have.has(t)).map(([kind, text]) => ({
+  const rows = MEMORIES.concat(CURRICULUM).filter(([, t]) => !have.has(t)).map(([kind, text]) => ({
     user_id: UID, kind, text,
   }));
   if (rows.length) {

@@ -13,7 +13,7 @@ export default function ChatPage() {
   return (
     <>
       <TopBar kicker="Board room" title={active.name} right={<div className="chip">{active.sub}</div>} />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-white/10 bg-ink/60 p-3">
           <div className="kicker mb-2 px-2">Advisors</div>
           <div className="space-y-1">
@@ -51,7 +51,7 @@ export default function ChatPage() {
             <span className="text-gold/70">LENS</span> · one decision · one measurable next step.
           </div>
         </aside>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ChatBoard key={persona} persona={persona} />
         </div>
       </div>

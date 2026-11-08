@@ -195,11 +195,21 @@ create table if not exists public.projects (
 -- 2. IDEMPOTENT UPGRADES (create table if not exists never adds new columns,
 --    so re-running this on an older copy of the schema brings it current).
 -- ---------------------------------------------------------------------------
+-- profiles.user_id: three cases to handle.
+--   1. already a GENERATED column (fresh run of this file)      -> do nothing
+--   2. a PLAIN column (old profile row written by app code)    -> mirror id, replace
+--   3. MISSING entirely (pre-user_id schema)                    -> add it generated
 do $$
+declare col text;
 begin
-  if exists (select 1 from information_schema.columns
-             where table_schema = 'public' and table_name = 'profiles'
-               and column_name = 'user_id' and is_generated = 'NEVER') then
+  select is_generated into col
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'profiles' and column_name = 'user_id';
+
+  if col is null then
+    execute 'alter table public.profiles add column user_id uuid not null unique '
+            'generated always as (id) stored';
+  elsif col = 'NEVER' then
     update public.profiles set user_id = id where user_id is null;
     execute 'alter table public.profiles drop column user_id';
     execute 'alter table public.profiles add column user_id uuid not null unique '

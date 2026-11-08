@@ -34,3 +34,12 @@ export function ownerId(): string | null {
   const id = process.env.BOSS_USER_ID?.trim() || process.env.NEXT_PUBLIC_BOSS_USER_ID?.trim();
   return id || null;
 }
+
+/** Exactly which inputs the Supabase backend needs, for /api/health. */
+export function missingSupabaseEnv(): string[] {
+  const missing: string[] = [];
+  if (!SUPABASE_URL) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!SUPABASE_SERVICE) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!ownerId()) missing.push("BOSS_USER_ID");
+  return missing;
+}

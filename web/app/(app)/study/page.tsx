@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, Timer, Plus, AlertTriangle } from "lucide-react";
-import type { BossState } from "@/lib/types";
+import type { BossState, Exam } from "@/lib/types";
 import { TopBar } from "@/components/rail";
 import { cn } from "@/lib/utils";
 
 const SUBJECT_FALLBACK = ["Algorithms", "Data Structures", "Operating Systems", "Databases", "Discrete Math", "Python", "Linear Algebra"];
 const DISTRACTIONS = ["phone", "doomscroll", "classmates", "self-doubt", "YouTube spiral", "hunger", "tiredness"];
+
+function daysLeftFor(iso: string): number {
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+}
 
 export default function StudyPage() {
   const [state, setState] = useState<BossState | null>(null);
@@ -59,6 +63,18 @@ export default function StudyPage() {
     });
     await load();
     setBusy(false);
+  }
+
+  async function setExamDate(e: Exam, date: string) {
+    await write("exam", {
+      id: e.id,
+      subject: e.subject,
+      exam_date: date,
+      confidence: e.confidence ?? 1,
+      weight: e.weight ?? 3,
+      status: "active",
+    });
+    setFlash(`${e.subject} -> ${date || "cleared"}`);
   }
 
   function logSession() {
@@ -234,39 +250,43 @@ export default function StudyPage() {
           <div className="panel p-5">
             <div className="kicker mb-3">Exam board</div>
             <div className="space-y-2">
-              {exams.map((e) => {
-                const days = e.exam_date
-                  ? Math.ceil((new Date(e.exam_date).getTime() - Date.now()) / 86400000)
-                  : null;
-                const stat = e.status === "done" ? "done" : e.status === "dropped" ? "dropped" : "live";
-                return (
-                  <div key={e.id} className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[.02] px-3 py-2.5">
-                    <div>
-                      <div className="text-[13px] text-white/80">{e.subject}</div>
-                      <div className="font-mono text-[10px] text-white/30">
-                        {e.exam_date || "no date"} · confidence {e.confidence}/5
-                      </div>
+              {exams.map((e) => (
+                <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/8 bg-white/[.02] px-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="text-[13px] text-white/80">{e.subject}</div>
+                    <div className="font-mono text-[10px] text-white/30">
+                      {e.exam_date || "no date"} · confidence {e.confidence}/5
                     </div>
-                    {days !== null ? (
-                      <span className={cn(
-                        "rounded-full px-2.5 py-1 text-[11px]",
-                        days < 0 ? "bg-white/10 text-white/40" : days < 4 ? "bg-signal-red/15 text-signal-red" : "bg-gold/15 text-gold",
-                      )}>
-                        {days < 0 ? "past" : `${days}d`}
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/40">{stat}</span>
-                    )}
                   </div>
-                );
-              })}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      value={e.exam_date || ""}
+                      onChange={(ev) => setExamDate(e, ev.target.value)}
+                      className="field !w-[150px] !py-1 !text-[12px]"
+                      title="Set this unit's exam date"
+                    />
+                    {daysToExam !== null && e.exam_date ? (
+                      <span className={cn(
+                        "shrink-0 rounded-full px-2.5 py-1 text-[11px]",
+                        daysLeftFor(e.exam_date) < 0 ? "bg-white/10 text-white/40"
+                          : daysLeftFor(e.exam_date) < 4 ? "bg-signal-red/15 text-signal-red"
+                            : "bg-gold/15 text-gold",
+                      )}>
+                        {daysLeftFor(e.exam_date) < 0 ? "past" : `${daysLeftFor(e.exam_date)}d`}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
               {!exams.length ? <div className="text-xs text-white/35">No subjects.</div> : null}
             </div>
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-white/8 bg-white/[.02] p-3 text-[12px] leading-relaxed text-white/45">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold/70" />
               <span>
-                Past papers beat new material. If an exam is under 5 days away, DRILL and ENGINEER
-                will tell you to stop building features and start retrieving.
+                Set the date on every unit above — the countdown and the morning gate both run off it.
+                Past papers beat new material. Inside 5 days of an exam, DRILL will tell you to stop
+                learning and start retrieving.
               </span>
             </div>
           </div>

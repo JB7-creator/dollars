@@ -37,7 +37,7 @@ function normalize(p: Profile): Profile {
   return out;
 }
 
-function backend(): "supabase" | "python" {
+export function backend(): "supabase" | "python" {
   return supabaseConfigured && ownerId() ? "supabase" : "python";
 }
 

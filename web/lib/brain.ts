@@ -24,19 +24,24 @@ export type AskResult = { answer: string; brain: string; persona: string };
 // ---------------------------------------------------------------- providers --
 type Provider = { name: string; url: string; key: string; model: string; reasoning?: string };
 
+function reasoningEffortFor(model: string): string | undefined {
+  // gpt-oss models are reasoning models: without a low effort they burn the whole
+  // token budget on hidden thinking and return content:"".
+  // qwen/llama are instruct models and reject the parameter outright.
+  return /gpt-oss|o1|o3|o4/.test(model) ? "low" : undefined;
+}
+
 function providers(): Provider[] {
   const out: Provider[] = [];
   const groq = process.env.GROQ_API_KEY?.trim();
   if (groq) {
+    const model = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
     out.push({
       name: "groq",
       url: "https://api.groq.com/openai/v1/chat/completions",
       key: groq,
-      // gpt-oss models are REASONING models: without a low effort they burn the
-      // whole token budget on hidden thinking and return content:"". So the
-      // budget is generous and the effort is capped.
-      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
-      reasoning: "low",
+      model,
+      reasoning: reasoningEffortFor(model),
     });
   }
   const gem = process.env.GEMINI_API_KEY?.trim();
