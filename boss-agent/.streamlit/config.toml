@@ -1,0 +1,15 @@
+[theme]
+# BOSS theme: white background, gold + black accents, deep-blue text
+base = "light"
+primaryColor = "#D4AF37"          # gold — buttons, sliders, selection highlights
+backgroundColor = "#FFFFFF"       # white page
+secondaryBackgroundColor = "#F7F4EC"  # warm paper tone for sidebar/widgets
+textColor = "#0A1F44"             # deep navy blue for body text
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
+port = 8501

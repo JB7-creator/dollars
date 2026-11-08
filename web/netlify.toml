@@ -1,0 +1,18 @@
+# BOSS web — Netlify config
+# Next 13.5+ is auto-detected: Netlify serves it with the OpenNext adapter.
+# API routes collapse into ONE function, and that function has a hard 60s
+# synchronous ceiling, so keep the LLM call short (Groq answers in 3-10s).
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NPM_FLAGS = "--no-audit --no-fund"
+
+# Everything under the dashboard is dynamic; never serve a stale state.
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0"

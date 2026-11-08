@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: "Space Grotesk";
+  --font-sans: "Inter";
+  --font-mono: "JetBrains Mono";
+  --font-serif: "Instrument Serif";
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: #0b0b0c;
+  color: #e9e7e0;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2a30; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a42; }
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-white/10 bg-ink-panel;
+  }
+  .panel-soft {
+    @apply rounded-2xl border border-white/[.07] bg-white/[.03];
+  }
+  .gold-rule {
+    @apply h-px w-full bg-gradient-to-r from-gold/70 via-gold/20 to-transparent;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-gold/25 bg-gold/10 px-2.5 py-1
+           text-[11px] font-medium tracking-wide text-gold-soft;
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm
+           font-semibold text-ink transition hover:bg-gold-deep hover:shadow-glow
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/[.12]
+           bg-white/[.03] px-4 py-2 text-sm font-medium text-navy-mist transition
+           hover:border-gold/40 hover:text-gold-soft;
+  }
+  .field {
+    @apply w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-navy-mist
+           placeholder:text-white/30 focus:border-gold/60 focus:outline-none focus:ring-1
+           focus:ring-gold/40;
+  }
+  .headline {
+    @apply font-display font-semibold tracking-tight text-white;
+  }
+  .kicker {
+    @apply text-[10px] font-semibold uppercase tracking-[.18em] text-gold/80;
+  }
+  .prose-boss p { @apply mb-3 leading-relaxed text-navy-mist; }
+  .prose-boss strong { @apply font-semibold text-gold-soft; }
+  .prose-boss ul { @apply mb-3 list-disc space-y-1 pl-5 text-navy-mist; }
+  .prose-boss ol { @apply mb-3 list-decimal space-y-1 pl-5 text-navy-mist; }
+  .prose-boss h3 { @apply mb-2 mt-4 font-display text-base font-semibold text-white; }
+  .prose-boss code {
+    @apply rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-gold-soft;
+  }
+}

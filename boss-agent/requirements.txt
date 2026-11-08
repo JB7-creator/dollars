@@ -1,0 +1,7 @@
+# BOSS agent v1
+openai>=1.40            # used against OpenAI-compatible endpoints: Gemini/OpenRouter/Groq/NVIDIA
+python-dotenv>=1.0
+google-api-python-client>=2.100
+google-auth-httplib2
+google-auth-oauthlib
+streamlit>=1.40

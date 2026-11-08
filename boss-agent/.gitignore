@@ -1,0 +1,10 @@
+.env
+tokens/
+credentials.json
+boss.db
+journal/
+backups/
+__pycache__/
+.venv/
+venv/
+.streamlit/secrets.toml
