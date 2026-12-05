@@ -265,6 +265,51 @@ def cmd_log_day(args):
     print("[day] logged")
 
 
+def cmd_mistake(args):
+    """Log a mistake/relapse so the board can actively prevent you from repeating it."""
+    text = " ".join(args.text)
+    db.add_memory("mistake", text)
+    print(f"[MISTAKE LOGGED] '{text}'")
+    print("Locked into memory. The Board will actively interrupt you if you repeat this excuse.")
+
+
+def cmd_scenario(args):
+    """Deploy any mentor's skills onto a real-life scenario."""
+    advisor = args.advisor.lower()
+    if advisor not in brain.PERSONAS:
+        print(f"Unknown advisor '{advisor}'. Choose from: {list(brain.PERSONAS.keys())}")
+        return
+    scenario_text = " ".join(args.text)
+    prompt = (
+        f"[SCENARIO WAR ROOM SOLVER]\n"
+        f"USER'S REAL-LIFE SCENARIO:\n\"{scenario_text}\"\n\n"
+        f"FORMAT YOUR RESPONSE IN SIMPLE, PLAIN, PUNCHY ENGLISH:\n"
+        f"1. THE 1% TRUTH: What the 99% average crowd does wrong in this scenario vs what the elite 1% do.\n"
+        f"2. YOUR EXACT SCRIPT / BEHAVIOR: Word-for-word what to say or exact physical actions/posture.\n"
+        f"3. TODAY'S 3-STEP SPEED EXECUTION: Step 1, Step 2, Step 3."
+    )
+    print("=" * 64)
+    print(f"SCENARIO WAR ROOM: {advisor.upper()} DEPLOYED")
+    print(f"Scenario: {scenario_text}")
+    print("=" * 64)
+    print(brain.ask(advisor, prompt))
+
+
+def cmd_speed(args):
+    """Shortest speed to outcome for any goal or skill."""
+    goal_text = " ".join(args.text)
+    prompt = (
+        f"Give me the SHORTEST SPEED TO OUTCOME for this goal: '{goal_text}'.\n"
+        f"Cut out 80% of textbook fluff. Use simple, everyday English.\n"
+        f"Give me 3 direct action steps I can take today to get proof of work."
+    )
+    print("=" * 64)
+    print("SPEED-TO-OUTCOME ENGINE (Steve Jobs & Velocity)")
+    print(f"Goal: {goal_text}")
+    print("=" * 64)
+    print(brain.ask("strategist", prompt))
+
+
 def cmd_ask_json(args):
     """Machine-readable answer for the web app (one brain, one memory, no duplicated logic)."""
     import json
@@ -347,6 +392,12 @@ def main():
     aj = sp.add_parser("ask-json"); aj.add_argument("persona")
     aj.add_argument("text", nargs="+"); aj.add_argument("--context", default="")
     aj.set_defaults(fn=cmd_ask_json)
+    sc = sp.add_parser("scenario"); sc.add_argument("advisor")
+    sc.add_argument("text", nargs="+"); sc.set_defaults(fn=cmd_scenario)
+    spd = sp.add_parser("speed"); spd.add_argument("text", nargs="+")
+    spd.set_defaults(fn=cmd_speed)
+    mst = sp.add_parser("mistake"); mst.add_argument("text", nargs="+")
+    mst.set_defaults(fn=cmd_mistake)
     args = p.parse_args()
     args.fn(args)
 

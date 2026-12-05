@@ -37,13 +37,43 @@ body {
   .gold-rule {
     @apply h-px w-full bg-gradient-to-r from-gold/70 via-gold/20 to-transparent;
   }
+  .deepblue-rule {
+    @apply h-px w-full bg-gradient-to-r from-deepblue/80 via-deepblue/30 to-transparent;
+  }
+  .gold-deepblue-rule {
+    @apply h-px w-full bg-gradient-to-r from-gold/70 via-deepblue/60 to-transparent;
+  }
+  .sky-rule {
+    @apply h-px w-full bg-gradient-to-r from-deepblue/70 via-deepblue/20 to-transparent;
+  }
+  .gold-sky-rule {
+    @apply h-px w-full bg-gradient-to-r from-gold/60 via-deepblue/50 to-transparent;
+  }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full border border-gold/25 bg-gold/10 px-2.5 py-1
            text-[11px] font-medium tracking-wide text-gold-soft;
   }
+  .chip-deepblue {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-deepblue/40 bg-deepblue/20 px-2.5 py-1
+           text-[11px] font-medium tracking-wide text-deepblue-soft;
+  }
+  .chip-sky {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-deepblue/40 bg-deepblue/20 px-2.5 py-1
+           text-[11px] font-medium tracking-wide text-deepblue-soft;
+  }
   .btn-gold {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm
            font-semibold text-ink transition hover:bg-gold-deep hover:shadow-glow
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-deepblue {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-deepblue px-4 py-2 text-sm
+           font-semibold text-white transition hover:bg-deepblue-glow hover:shadow-glowBlue
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-sky {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-deepblue px-4 py-2 text-sm
+           font-semibold text-white transition hover:bg-deepblue-glow hover:shadow-glowBlue
            disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-ghost {

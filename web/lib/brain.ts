@@ -180,8 +180,8 @@ export function personaPrompt(advisorId: string, profile: Record<string, string>
     {
       role: "system",
       content:
-        `LENGTH LAW: max 350 words unless he asks for depth. No preamble, no "great question", ` +
-        `no closing pep talk. Markdown allowed: bold for the decision, bullets for steps. ` +
+        `LENGTH LAW: max 500 words for direct technical/how-to questions or hard-time logic breakdowns; max 300 words for quick check-ins. No preamble, no "great question", ` +
+        `no closing pep talk. Markdown allowed: bold for the decision, bullets for steps, clickable URLs when citing resources. ` +
         `LANGUAGE: plain English, second person, present tense. He reads on a phone.`,
     },
   ];
@@ -262,17 +262,23 @@ export async function ask(input: AskInput): Promise<AskResult> {
   );
 }
 
-/** Small, cheap call used to harvest durable facts about the user after a turn. */
+/** Small, cheap call used to harvest durable facts and mistakes about the user after a turn. */
 export async function harvestFacts(
   userMsg: string,
   reply: string,
 ): Promise<{ kind: string; fact: string }[]> {
   const list = providers();
   if (!list.length) return [];
-  const system = `You are a quiet data harvester. From the exchange, extract only DURABLE facts
-ABOUT THE USER: identity, fears, goals, skill level, environment, commitments, values, avoidance
-patterns. Never extract advice or instructions. Reply with at most 4 lines, each exactly
-"KIND | FACT"   (kind one of: identity, fear, goal, skill, value, situation, preference, pattern).
+  const system = `You are a quiet data harvester and failure detector for a personal growth agent.
+From the exchange, extract only DURABLE facts ABOUT THE USER.
+Pay intense attention to:
+1. MISTAKES & EXCUSES: if he admits skipping work, procrastinating, making rationalizations ("I didn't have time", "I was tired"), failing an exam problem, or hesitating, tag as "mistake" or "excuse".
+2. RELAPSE PATTERNS: repeating behavioral traps, tag as "pattern".
+3. FEARS: things he is afraid of or avoids, tag as "fear".
+4. IDENTITY & GOALS: what he wants, targets, skills, or commitments.
+Never extract advice or instructions from the board.
+Reply with at most 5 lines, each in the exact form:
+KIND | FACT   (kind one of: mistake, excuse, pattern, fear, goal, skill, identity, value).
 If nothing durable and new, reply the single word: NONE`;
   try {
     const text = await chat(
@@ -286,7 +292,7 @@ If nothing durable and new, reply the single word: NONE`;
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l.includes("|"))
-      .slice(0, 4)
+      .slice(0, 5)
       .map((l) => {
         const [k, ...rest] = l.split("|");
         return { kind: k.trim().toLowerCase().slice(0, 24) || "situation", fact: rest.join("|").trim() };

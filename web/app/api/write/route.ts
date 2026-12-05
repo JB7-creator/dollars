@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 type Action =
-  | "rep" | "day" | "journal" | "study" | "distraction" | "exam" | "stage" | "memory";
+  | "rep" | "day" | "journal" | "study" | "distraction" | "exam" | "stage" | "memory" | "mistake";
 
 /** One write endpoint for every button in the UI. Keeps the client dumb. */
 export async function POST(req: Request) {
@@ -55,6 +55,14 @@ export async function POST(req: Request) {
       case "memory":
         await addMemory(String(body.kind || "situation"), String(body.text || ""));
         return NextResponse.json({ ok: true });
+      case "mistake": {
+        const mistake = String(body.mistake || "").trim();
+        const trigger = String(body.trigger || "").trim();
+        const principle = String(body.principle || "").trim();
+        const formatted = `MISTAKE: ${mistake} | EXCUSE/TRIGGER: ${trigger} | PRINCIPLE: ${principle}`;
+        await addMemory("mistake", formatted);
+        return NextResponse.json({ ok: true });
+      }
       default:
         return NextResponse.json({ error: `unknown action "${action}"` }, { status: 400 });
     }

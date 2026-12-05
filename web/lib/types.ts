@@ -66,13 +66,13 @@ export type BossState = {
 };
 
 export const ADVISORS = [
-  { id: "board", name: "Board of Directors", sub: "Chief of Staff", tone: "gold" },
-  { id: "drill", name: "DRILL", sub: "Hormozi + Leila", tone: "gold" },
-  { id: "scaler", name: "SCALER", sub: "Codie Sanchez", tone: "gold" },
-  { id: "strategist", name: "STRATEGIST", sub: "Elon Musk", tone: "gold" },
-  { id: "engineer", name: "ENGINEER", sub: "Karpathy / Wang / Tan", tone: "gold" },
-  { id: "mirror", name: "MIRROR", sub: "Brutal honesty", tone: "red" },
-  { id: "cultivator", name: "CULTIVATOR", sub: "Environment", tone: "green" },
+  { id: "board", name: "Board of Directors", sub: "Chief of Staff & Council", tone: "gold" },
+  { id: "drill", name: "DRILL", sub: "Alex Hormozi & Leila", tone: "gold" },
+  { id: "scaler", name: "SCALER", sub: "The Shovel Seller & Sanchez", tone: "gold" },
+  { id: "strategist", name: "STRATEGIST", sub: "Steve Jobs & Speed Engine", tone: "deepblue" },
+  { id: "engineer", name: "ENGINEER", sub: "Andrej Karpathy", tone: "green" },
+  { id: "mirror", name: "MIRROR", sub: "Brutal Truth & Fear Killer", tone: "red" },
+  { id: "cultivator", name: "CULTIVATOR", sub: "Future-Self & Master Pitcher", tone: "deepblue" },
 ] as const;
 
 export const TRACKS = ["design", "pitch", "code", "content", "exposure"] as const;

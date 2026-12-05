@@ -72,30 +72,28 @@ const PROFILE = {
     "Java + OOP, data structures and algorithms, databases, HTML/CSS, Tailwind, Git/GitHub, " +
     "Supabase/Postgres, Netlify deploys, basic AI-agent concepts, Linux terminal basics",
   skills_target:
-    "AI engineering depth (linear algebra, calculus, probability, ML, deep learning, LLMs, " +
-    "agents, training/eval/deployment), software engineering, business, marketing, sales, " +
-    "investing, communication, leadership",
+    "Video Editing (CapCut Desktop, pacing, retention), Python Automation & AI Engineering " +
+    "(FFmpeg, Playwright, FastAPI, LLMs), AI Training/RLHF Cashflow Bridge (Alignerr, CrowdGen, " +
+    "OneForma, TELUS), Content Creation & Distribution, Sales/Offers",
   rolemodels:
-    "Alex Hormozi, Codie Sanchez, Leila Hormozi, Warren Buffett, Andrej Karpathy",
+    "Hayden Hillier-Smith, Paddy Galloway, Andrej Karpathy, Corey Schafer, ArjanCodes, " +
+    "Alex Hormozi, Leila Hormozi, Codie Sanchez, Dan Koe, Warren Buffett",
   fear:
-    "Being overwhelmed when presenting; losing the thread with an audience watching; " +
+    "Being overwhelmed when presenting; feeling behind at 20 with no money; " +
     "planning becoming a substitute for doing the work",
   why_goal:
-    "Refuses the default path of degree-then-job. Wants to be exceptionally capable, build real " +
-    "technology and eventually lead meaningful ventures.",
-  hours: "25",
+    "Escape trading time to disrespectful employers who treat workers harshly. Build rare, " +
+    "stackable skills that generate independent income and keep him in the top 1%.",
+  hours: "70",
   goal_12m:
-    "Working proficiency in ML fundamentals with 3 shipped AI projects and a public artifact for " +
-    "each; MNUC past 1,000 users or a clear decision to kill it; first steady freelancing " +
-    "revenue from Vector One",
+    "Consistent independent monthly income from stacked skills (Video Editing + Python automation + " +
+    "AI training bridge + Vector One clients), 3 shipped Python/AI tools with GitHub & content proof, " +
+    "and an active personal content channel driving inbound opportunities.",
   one_problem:
-    "Catch up all six Year 2.1 units from zero and score 70+ in each — nothing else runs until that is true",
+    "Execute 10 hours/day post-exam sprint: ship daily proof in Python, CapCut Video Editing, AI Training/Outreach cashflow, and Content Creation.",
   exam_note:
-    "SIX exams, November 2026, Mama Ngina University College: SCO 202 Event-Driven Programming, " +
-    "SCO 212 Probability and Statistics, SMA 200 Calculus II, SCO 200 OOP II, " +
-    "SCO 206 Database Systems, SCO 208 OOA&D. He has MISSED CLASSES and has no mastery of the " +
-    "lecture content. Target: 70+ in every unit. He is not a beginner programmer — he has shipped " +
-    "real projects — but he has not covered this syllabus.",
+    "Year 2.1 exams COMPLETED (Dec 2026). Now in full Post-Exam Skill & Cashflow Sprint.",
+  phase: "skill_sprint",
   tone: "brutal",
   onboarded: true,
 };

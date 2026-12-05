@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
-  FolderKanban,
+  FolderKanban, Swords, Compass,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/skills", label: "Skills & URLs", icon: Compass, badge: "10H" },
   { href: "/chat", label: "Board Room", icon: MessageSquare },
+  { href: "/chat?mode=war-room", label: "Scenario War Room", icon: Swords, badge: "1%" },
   { href: "/study", label: "Study & Focus", icon: GraduationCap },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/pipeline", label: "Pipeline", icon: Activity },
@@ -44,27 +46,40 @@ export function Rail() {
           <div className="truncate font-display text-sm font-semibold tracking-wide text-white">
             {me?.name || "BOSS"}
           </div>
-          <div className="text-[10px] uppercase tracking-[.16em] text-white/35">Board Room</div>
+          <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[.16em] text-deepblue-soft">
+            <span>1% OS</span>
+            <span className="h-1 w-1 rounded-full bg-gold" />
+            <span className="text-white/35">Board</span>
+          </div>
         </div>
       </div>
-      <div className="gold-rule mx-5" />
+      <div className="gold-deepblue-rule mx-5" />
       <nav className="mt-4 flex-1 space-y-1 px-3 overflow-y-auto">
         {NAV.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href.split("?")[0]) && (item.href.includes("?") ? pathname === "/chat" : true);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition",
-                active
+                "flex items-center justify-between rounded-xl px-3 py-2 text-[13px] transition",
+                active && !item.badge
                   ? "bg-gold/12 font-medium text-gold"
+                  : active && item.badge
+                  ? "border border-deepblue/40 bg-deepblue/20 font-medium text-deepblue-soft"
                   : "text-white/55 hover:bg-white/[.04] hover:text-white/85",
               )}
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Icon className={cn("h-4 w-4 shrink-0", item.badge ? "text-deepblue-soft" : "")} />
+                <span className="truncate">{item.label}</span>
+              </div>
+              {item.badge ? (
+                <span className="rounded bg-deepblue/40 px-1.5 py-0.5 text-[9px] font-bold text-deepblue-soft">
+                  {item.badge}
+                </span>
+              ) : null}
             </Link>
           );
         })}

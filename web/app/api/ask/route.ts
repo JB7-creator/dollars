@@ -21,7 +21,24 @@ export async function POST(req: Request) {
     ]);
     const [state, projects] = await Promise.all([stateSnapshot(), listProjects()]);
 
-    // Rolling context the board always sees: his numbers, his exams, his distractions.
+    // Rolling context the board always sees: his numbers, his exams, his distractions, and his mistake history.
+    const mistakes = memories.filter((m) =>
+      ["mistake", "excuse", "pattern", "relapse", "fear"].includes(m.kind.toLowerCase())
+    );
+    const regularMemories = memories.filter(
+      (m) => !["mistake", "excuse", "pattern", "relapse", "fear"].includes(m.kind.toLowerCase())
+    );
+
+    const mistakeContext =
+      mistakes.length > 0
+        ? [
+            `## HIS RECORDED MISTAKES & RELAPSE PATTERNS (PREVENT RELAPSE!):`,
+            ...mistakes.map((m) => `- [${m.kind.toUpperCase()}] ${m.text}`),
+            `ANTI-RELAPSE LAW: If Billy's message repeats any of these excuses or avoidance traps, CALL IT OUT IN YOUR VERY FIRST SENTENCE. Do not let him slide into old mistakes.`,
+            "".trim(),
+          ].join("\n")
+        : "";
+
     const live = [
       `## LIVE CONTEXT (numbers only - cite these, never invent)`,
       `Blocks this week: ${state.kpi.executed_blocks}/${state.kpi.planned_blocks} (${state.kpi.week_execution_pct}%)`,
@@ -29,8 +46,9 @@ export async function POST(req: Request) {
       `Study minutes last 14 days: ${state.study.reduce((s, x) => s + x.minutes, 0)}`,
       `Distractions logged last 30 days: ${state.distractions.length}`,
       `Exam situation: ${profile.exam_note || "not recorded"}`,
+      mistakeContext,
       "".trim(),
-    ].join("\n");
+    ].filter(Boolean).join("\n");
 
     const mergedContext = [live, context ?? ""].filter(Boolean).join("\n\n---\n\n");
 
@@ -39,7 +57,7 @@ export async function POST(req: Request) {
       message: String(message),
       profile,
       context: mergedContext,
-      memories: memories.map((m) => m.text),
+      memories: regularMemories.map((m) => m.text),
       recentTurns: turns,
       projects,
     });

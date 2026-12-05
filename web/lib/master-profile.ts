@@ -19,6 +19,7 @@ export type MasterProfileFields = {
   one_problem: string;
   goal_12m: string;
   exam_note: string;
+  phase: string;
   tone: string;
   master_profile: string;
 };
@@ -40,7 +41,8 @@ export function masterContext(f: Partial<MasterProfileFields>, projects: Project
   if (f.hours) lines.push(`Hours/week available: ${f.hours}`);
   if (f.goal_12m) lines.push(`12-month standard: ${f.goal_12m}`);
   if (f.one_problem) lines.push(`THE ONE PROBLEM right now: ${f.one_problem}`);
-  if (f.exam_note) lines.push(`Exam situation: ${f.exam_note}`);
+  if (f.phase) lines.push(`CURRENT LIFE PHASE: ${f.phase}`);
+  if (f.exam_note) lines.push(`Academic / exam status: ${f.exam_note}`);
   if (f.tone) lines.push(`Tone he asked for: ${f.tone}`);
 
   if (projects.length) {
@@ -60,14 +62,16 @@ export function masterContext(f: Partial<MasterProfileFields>, projects: Project
       "",
       "OPERATING RULES FROM HIS MASTER PROFILE:",
       "- Use this as foundational context, not a script to recite.",
-      "- Does not have unlimited money, time or paid software. Assume free tiers only.",
+      "- Does not have unlimited money, time or paid software. Assume free tiers only (CapCut Desktop Free, VS Code, Python, FFmpeg, Supabase/Groq/Gemini free tiers).",
       "- Already exists: MNUC Marketplace (~100 users), DeVote (hackathon MVP, Oct 30 2026),",
       "  Vector One (freelance brand), Rukwaro Autospares (social marketing), and a university",
       "  collaboration idea that is EXPLORED, not committed.",
+      "- Current phase is POST-EXAM SKILL & INCOME SPRINT (10 hrs/day available): Video Editing (CapCut),",
+      "  Python Automation, AI Training/Surveys cashflow bridge, and Content Creation.",
       "- Does NOT have a diagnosis of any condition and does not want one. Talk about attention,",
       "  environment, sleep, workload and task clarity instead.",
-      "- Planning is a known substitution for execution. Ask for evidence, not intentions.",
-      "- When a goal is proposed, run feasibility against his real hours before agreeing.",
+      "- Planning is a known substitution for execution. Ask for shipped proof (code, edits, posts, applications), not intentions.",
+      "- When a goal is proposed, run feasibility against his real 10h/day schedule before agreeing.",
       "- When information is missing, ASK. When it changed, tell him to update the profile.",
     ].join("\n"),
   );

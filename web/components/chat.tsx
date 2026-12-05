@@ -92,10 +92,10 @@ export function ChatBoard({ persona }: { persona: string }) {
             <p className="mt-1 text-sm text-white/45">{advisor.sub} — every answer names its method.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {[
-                "What should I do today?",
-                "I missed classes for all six units — what now?",
-                "Mark my answer and tell me what I got wrong",
-                "What am I avoiding?",
+                "How do I make J-cuts and clean audio in CapCut Desktop?",
+                "I'm having a hard time and feel behind — give me logic and evidence",
+                "Give me today's Python + Video Editing drill",
+                "Roast my week with brutal truth — what am I avoiding?",
               ].map((s) => (
                 <button
                   key={s}

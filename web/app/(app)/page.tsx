@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw, Zap, GraduationCap, MessageSquarePlus } from "lucide-react";
+import { RefreshCw, Zap, GraduationCap, MessageSquarePlus, Swords } from "lucide-react";
 import type { BossState } from "@/lib/types";
 import { Ring, StatCard, Heatmap } from "@/components/metrics";
 import { PipelineStrip, Brief } from "@/components/pipeline";
 import { BrutalTruth, RepBar } from "@/components/truth";
+import { SpeedEngine } from "@/components/speed-engine";
+import { DailyOS } from "@/components/daily-os";
+import { MistakesLedger } from "@/components/mistakes-ledger";
 import { pipelineStages } from "@/lib/pipeline-view";
 import { TopBar } from "@/components/rail";
 
@@ -75,35 +78,44 @@ export default function DashboardPage() {
       />
       <div className="flex-1 space-y-5 overflow-y-auto p-6">
         {/* hero: the one problem + identity */}
-        <div className="relative overflow-hidden rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/[.12] via-transparent to-transparent p-5">
-          <div className="kicker">The one problem</div>
-          <h2 className="mt-1 max-w-3xl font-serif text-2xl leading-snug text-white">
+        <div className="relative overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-br from-gold/[.12] via-deepblue/[.08] to-transparent p-5 shadow-card">
+          <div className="flex items-center justify-between">
+            <div className="kicker">The one problem</div>
+            <div className="flex items-center gap-1.5">
+              <span className="chip-deepblue text-[10px]">Top 1% Trajectory</span>
+              <span className="chip text-[10px]">Hormozi Reps</span>
+            </div>
+          </div>
+          <h2 className="mt-1.5 max-w-3xl font-serif text-2xl leading-snug text-white">
             {state.one_problem || profile.one_problem || "No problem set — pick one, today."}
           </h2>
-          <p className="mt-2 text-xs text-white/40">
-            One problem at a time. Everything else is noise until this one moves.
+          <p className="mt-2 text-xs text-white/50">
+            One problem at a time. Speed beats hesitation. Everything else is noise until this moves.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/chat" className="btn-gold inline-flex">
-              <MessageSquarePlus className="h-3.5 w-3.5" /> Talk to the board — one on one
+            <Link href="/chat?mode=war-room" className="btn-deepblue inline-flex shadow-glowBlue">
+              <Swords className="h-3.5 w-3.5" /> Scenario War Room
             </Link>
-            <button onClick={() => runStage("morning")} className="btn-ghost inline-flex" disabled={busy}>
-              <Zap className="h-3.5 w-3.5" /> Run the morning gate
+            <Link href="/chat" className="btn-gold inline-flex">
+              <MessageSquarePlus className="h-3.5 w-3.5" /> Talk to the board — 1 on 1
+            </Link>
+            <button onClick={() => runStage("morning")} className="btn-ghost inline-flex hover:!border-deepblue/40 hover:!text-deepblue-soft" disabled={busy}>
+              <Zap className="h-3.5 w-3.5 text-deepblue-soft" /> Run morning gate
             </button>
             {daysToExam !== null ? (
-              <Link href="/study" className="btn-ghost inline-flex">
-                <GraduationCap className="h-3.5 w-3.5" /> {daysToExam} days to {nextExam!.subject}
+              <Link href="/study" className="btn-ghost inline-flex hover:!border-gold/40">
+                <GraduationCap className="h-3.5 w-3.5 text-gold" /> {daysToExam} days to {nextExam!.subject}
               </Link>
             ) : null}
             <Link href="/profile" className="btn-ghost inline-flex">
-              Update profile
+              Profile
             </Link>
           </div>
         </div>
 
         {/* headline metrics */}
         <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr_1fr_1fr]">
-          <div className="panel flex items-center px-4 py-3.5">
+          <div className="panel flex items-center px-4 py-3.5 border-white/10 hover:border-sky/20 transition">
             <Ring value={kpi.week_execution_pct} label="Week execution" note="North Star" size={84} />
           </div>
           <StatCard label="Streak" value={`${kpi.streak}d`} sub="consecutive kept days" accent />
@@ -119,8 +131,17 @@ export default function DashboardPage() {
           />
         </div>
 
+        {/* 10-hour post-exam scheduler + daily skill drills */}
+        <DailyOS onSaved={load} />
+
+        {/* speed-to-outcome & 1% mental models */}
+        <SpeedEngine />
+
         {/* brutal truth engine */}
         <BrutalTruth state={state} />
+
+        {/* mistake ledger & anti-relapse engine (Ray Dalio formula) */}
+        <MistakesLedger memories={state.memories} onRefresh={load} />
 
         {/* pipeline */}
         <div>
