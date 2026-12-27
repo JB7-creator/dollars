@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
+  LayoutDashboard, Target, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
   FolderKanban, Swords, Compass, LogOut,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/skills", label: "Skills & URLs", icon: Compass, badge: "10H" },
   { href: "/chat", label: "Board Room", icon: MessageSquare },
   { href: "/chat?mode=war-room", label: "Scenario War Room", icon: Swords, badge: "1%" },

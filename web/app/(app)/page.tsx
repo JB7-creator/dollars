@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Zap, GraduationCap, MessageSquarePlus, Swords } from "lucide-react";
 import type { BossState } from "@/lib/types";
+import type { Goal } from "@/lib/dolas-store";
 import { Ring, StatCard, Heatmap } from "@/components/metrics";
 import { PipelineStrip, Brief } from "@/components/pipeline";
 import { BrutalTruth, RepBar } from "@/components/truth";
@@ -112,6 +113,9 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* where am I going — active annual goals */}
+        <DirectionPanel />
 
         {/* headline metrics */}
         <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr_1fr_1fr]">
@@ -282,6 +286,83 @@ function TodayLogger({ onDone }: { onDone: () => void }) {
         </div>
       </div>
       {msg ? <div className="mt-2 text-[11px] text-gold-soft">{msg}</div> : null}
+    </div>
+  );
+}
+
+const GOAL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function fmtGoalDeadline(d: string | null): string {
+  if (!d) return "no deadline";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  if (!m) return d;
+  return `due ${Number(m[3])} ${GOAL_MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+function DirectionPanel() {
+  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [err, setErr] = useState("");
+
+  async function load() {
+    setErr("");
+    try {
+      const res = await fetch("/api/goals", { cache: "no-store" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof d.error === "string" ? d.error : `failed to load goals (${res.status})`);
+      }
+      setGoals(Array.isArray(d.goals) ? (d.goals as Goal[]) : []);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const activeAnnual = (goals ?? []).filter((g) => g.horizon === "annual" && g.status === "active");
+
+  return (
+    <div className="panel p-4">
+      <div className="mb-2.5 flex items-center justify-between">
+        <div className="kicker">Where am I going?</div>
+        <Link href="/goals" className="text-[11px] text-gold/70 hover:text-gold">
+          all goals →
+        </Link>
+      </div>
+      {goals === null && !err ? (
+        <div className="h-4 w-2/3 animate-pulse rounded bg-white/10" />
+      ) : err ? (
+        <div className="flex items-center gap-3">
+          <span className="text-[12px] text-signal-red/80">{err}</span>
+          <button onClick={load} className="btn-ghost !px-2.5 !py-1 text-[11px]">
+            retry
+          </button>
+        </div>
+      ) : activeAnnual.length ? (
+        <div className="space-y-2.5">
+          {activeAnnual.map((g) => (
+            <div key={g.id} className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium text-white">{g.title}</div>
+                <div className="text-[10.5px] text-white/35">{fmtGoalDeadline(g.deadline)}</div>
+              </div>
+              <div className="h-1 w-28 shrink-0 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-gold transition-all"
+                  style={{ width: `${Math.max(0, Math.min(100, g.progress))}%` }}
+                />
+              </div>
+              <span className="w-9 shrink-0 text-right font-mono text-[10px] text-white/40">{g.progress}%</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Link href="/goals" className="text-[13px] text-white/55 transition hover:text-gold-soft">
+          Set your direction — add an annual goal.
+        </Link>
+      )}
     </div>
   );
 }
