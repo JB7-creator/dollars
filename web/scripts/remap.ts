@@ -62,16 +62,20 @@ async function main() {
   }
   if (!byId.has(LEGACY)) console.warn("note: legacy uid is not an auth user (orphan env uid) — continuing");
 
-  // 1. target must be clean (no rows that could collide with unique constraints)
-  const targetRows: Record<string, number> = {};
+  // 1. conflict check — only tables where BOTH accounts own rows are a real
+  // merge risk (unique constraints). Rows the target already owns with zero
+  // legacy counterparts are rows a previous pass moved; resuming is safe.
+  const conflicts: { table: string; legacy: number; target: number }[] = [];
   for (const t of TABLES) {
-    const n = await countRows(t, TO);
-    if (n === null) { console.error(`ABORT: cannot read table ${t}: (missing table? run migrations first)`); process.exit(1); }
-    if (n > 0) targetRows[t] = n;
+    const target = await countRows(t, TO);
+    if (target === null) { console.error(`ABORT: cannot read table ${t} (missing table? run migrations first)`); process.exit(1); }
+    const legacy = await countRows(t, LEGACY);
+    if (legacy === null) { console.error(`ABORT: cannot read table ${t} (missing table? run migrations first)`); process.exit(1); }
+    if (target > 0 && legacy > 0) conflicts.push({ table: t, legacy, target });
   }
-  if (Object.keys(targetRows).length) {
-    console.error("ABORT: target account already owns rows — refusing to merge:");
-    for (const [t, n] of Object.entries(targetRows)) console.error(`  ${t}: ${n}`);
+  if (conflicts.length) {
+    console.error("ABORT: both accounts own rows in these tables — refusing to merge:");
+    for (const c of conflicts) console.error(`  ${c.table}: legacy=${c.legacy} target=${c.target}`);
     process.exit(1);
   }
 
