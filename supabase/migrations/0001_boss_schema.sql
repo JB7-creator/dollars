@@ -138,7 +138,10 @@ create table if not exists public.study_sessions (
   minutes    int  not null default 0,
   quality    int  not null default 0,           -- retrieval questions answered right
   type       text not null default 'study',    -- study | retrieval | past_paper
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- required by the set_updated_at trigger attached in §4 (0006 fixes live DBs
+  -- where this column was missing).
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists public.exam_subjects (

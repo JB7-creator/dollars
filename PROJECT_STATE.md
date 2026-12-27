@@ -50,6 +50,9 @@
 | D31 | Pipeline gates: `reps` green unconditionally; `plan`/`review` green on LLM success only; `memory` gate never settable in hosted mode (stage vocabulary mismatch) | `web/app/api/pipeline/route.ts:31-77`, `web/lib/pipeline-view.ts:12-19` |
 | D32 | "Private — local only" journal claim false (entries go to Supabase) | `web/app/(app)/journal/page.tsx:34` |
 | D33 | `logDay` never writes `hours`; `study_minutes_week` is a 14-day total; `distractions_week` is 30-day | `web/lib/store.ts:174-177, 526+550-551` |
+| D34 | `set_updated_at` trigger attached to `study_sessions` which has no `updated_at` column — every UPDATE on that table fails (`record "new" has no field "updated_at"`); fixed by migration 0006 | `supabase/migrations/0001_boss_schema.sql:132-142,276` |
+| D35 | `remap_legacy_user.sql` used psql `\set`/`:'var'` syntax which the Supabase SQL editor cannot run; rewritten as pure PL/pgSQL | `supabase/scripts/remap_legacy_user.sql` |
+| D36 | NVIDIA cascade fallback model `nemotron-nano-3-30b-a3b` end-of-life 2026-09; replaced with `nemotron-3.5-lightning-30b-a3b` (probed OK) | `web/lib/brain.ts:74` |
 
 Full audit record: `docs/AUDIT.md` (scope, method, headline conclusions).
 

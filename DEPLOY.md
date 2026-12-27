@@ -16,6 +16,11 @@ open from your phone. **DOLAS uses real sign-in now** — see Step 3.
    4. [`supabase/migrations/0005_dolas_core.sql`](supabase/migrations/0005_dolas_core.sql) —
       the DOLAS data model: goals, development tracks, tasks, availability, calendar events,
       thought inbox, evidence library, reviews, behaviour events, assessments, opportunities.
+   5. [`supabase/migrations/0006_fix_updated_at.sql`](supabase/migrations/0006_fix_updated_at.sql) —
+      required bug fix: without it, every update to `study_sessions` fails with
+      `record "new" has no field "updated_at"` (the 0001 trigger was attached to a
+      table that never had the column). On a **fresh** project where 0001 was run
+      after this fix landed, it simply finds nothing to repair.
 4. The final query of each file prints a verification table. Every row must say
    `rls_enabled = true`.
 
@@ -44,12 +49,18 @@ write your data. DOLAS signs you in properly:
    Use **Add user** if not. This is your DOLAS login.
 2. Sign in at `/login` in the app with that email and password.
 3. **One-time data migration** (only if you already have data under the old env-var id):
-   copy both UIDs into [`supabase/scripts/remap_legacy_user.sql`](supabase/scripts/remap_legacy_user.sql),
-   run it in the SQL editor, and check its VERIFY query. Existing rows (projects, memories,
-   transcripts…) become owned by your real account.
-4. `BOSS_USER_ID` is now only used by the seed script. After remapping, you can run
-   `npm run seed -- --uid <your-real-uid>` to reseed the profile, projects and development
-   tracks against your real account.
+   open [`supabase/scripts/remap_legacy_user.sql`](supabase/scripts/remap_legacy_user.sql),
+   check the two UIDs at the top (they are plain PL/pgSQL variables — no psql `\set`, the SQL
+   editor cannot run that), paste the **whole file** into the SQL editor, **Run**, and read the
+   `NOTICE` lines: pre-flight summary, per-table row counts moved, and the VERIFY section (no
+   `LEFTOVER` lines may appear). Prerequisite: 0006 must be run first, or the `study_sessions`
+   update aborts with `record "new" has no field "updated_at"`. Nothing is deleted; the legacy
+   profile row stays as a backup.
+   Alternative without the SQL editor: `npx tsx scripts/remap.ts --to <new-auth-uid>` from `web/`
+   (uses the service key, update-only, aborts unless the target account is clean).
+4. `BOSS_USER_ID` is now only used by the seed script. `npm run seed` automatically seeds the
+   real auth account — if `BOSS_USER_ID` is stale it falls back to the single existing account
+   and warns you; with several accounts pass `--uid` explicitly.
 
 ## Step 4 — Fill in `.env` locally (1 min)
 

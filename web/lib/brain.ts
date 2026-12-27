@@ -71,7 +71,9 @@ function providers(): Provider[] {
   const nv = process.env.NVIDIA_API_KEY?.trim();
   if (nv) {
     // Slower (~14s) but the strongest answers we get.
-    for (const model of ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-nano-3-30b-a3b"]) {
+    // nemotron-nano-3-30b-a3b reached end-of-life 2026-09; the catalog probe
+    // (scripts/check-models.ts) confirms these two ids are live as of 2026-12.
+    for (const model of ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"]) {
       out.push({
         name: "nvidia",
         url: "https://integrate.api.nvidia.com/v1/chat/completions",

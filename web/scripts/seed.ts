@@ -34,7 +34,7 @@ const SERVICE =
   flag("service-key") ||
   process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
   "";
-const UID = flag("uid") || process.env.BOSS_USER_ID?.trim() || "";
+let UID = flag("uid") || process.env.BOSS_USER_ID?.trim() || "";
 
 if (!URL || !SERVICE || !UID) {
   console.error(
@@ -54,6 +54,29 @@ if (!URL || !SERVICE || !UID) {
 }
 
 const db = createClient(URL, SERVICE, { auth: { persistSession: false } });
+
+/** Resolve the seed target to a REAL auth user. If BOSS_USER_ID is not an auth
+ * user (stale env var), fall back to the single existing auth user rather than
+ * seeding rows nobody can ever see. */
+async function resolveUid(): Promise<string> {
+  const { data, error } = await db.auth.admin.listUsers({ perPage: 200 });
+  if (error) throw new Error(`cannot list auth users: ${error.message}`);
+  const users = data.users;
+  if (users.some((u) => u.id === UID)) return UID;
+  const mask = (e: string | null | undefined) => (e ? e.replace(/^(.).*(@.*)$/, "$1***$2") : "(no email)");
+  if (users.length === 1) {
+    console.warn(`warning: BOSS_USER_ID ${UID} is not an auth user — seeding the one existing account instead:`);
+    console.warn(`  ${users[0].id}  ${mask(users[0].email)}`);
+    return users[0].id;
+  }
+  console.error(
+    `\nBOSS_USER_ID ${UID} is not an auth user, and there are ${users.length} accounts. ` +
+      "Pick the right one:\n" +
+      users.map((u) => `  ${u.id}  ${mask(u.email)}`).join("\n") +
+      "\nthen run: npm run seed -- --uid <UUID>\n",
+  );
+  process.exit(1);
+}
 
 const PROFILE = {
   id: UID,
@@ -196,6 +219,8 @@ const MEMORIES: [string, string][] = [
 ];
 
 async function main() {
+  UID = await resolveUid();
+  PROFILE.id = UID;
   const { error: pErr } = await db.from("profiles").upsert(PROFILE, { onConflict: "id" });
   if (pErr) throw new Error(`profiles: ${pErr.message}`);
   console.log(`profile upserted for ${UID}`);
