@@ -69,9 +69,9 @@ the web runtime. Rationale: D3's silent no-ops, dual-write divergence, and the e
 |-------|-------|--------|
 | 0 | Repository audit + architecture assessment | **done** (docs/ARCHITECTURE.md, defect register D1–D33) |
 | 1 | Stabilization: real Supabase auth on API routes, fix defects, verified writes | **done + browser-verified** (11/11 Playwright security checks) |
-| 2 | Personal intelligence: conversational onboarding, profile, goal hierarchy (annual→daily) | **in progress** — /api/onboarding + /api/goals landed; UI building |
-| 3 | Development tracks, milestones, tasks, calendar-aware scheduling, adaptive replanning | schema landed (0005); availability engine + 9 tests landed |
-| 4 | Seven knowledge-based lenses + central orchestrator, evidence requirements | pending |
+| 2 | Personal intelligence: conversational onboarding, profile, goal hierarchy (annual→daily) | **done** (interview API+UI, /api/goals+tree UI, direction panel) |
+| 3 | Development tracks, milestones, tasks, calendar-aware scheduling, adaptive replanning | schema + availability engine landed; planner UI pending |
+| 4 | Seven knowledge-based lenses + central orchestrator, evidence requirements | **core done** (7 validated lenses, orchestrator, /api/intelligence + board page; evidence-library wiring lands with Stage 6) |
 | 5 | Behavioural intelligence, focus support, analytics, review cycles | pending |
 | 6 | Thought Inbox + dictation provider abstraction + cited web research | pending |
 | 7 | Business/opportunity intelligence connecting projects to goals | pending |
