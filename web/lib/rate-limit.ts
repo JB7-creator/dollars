@@ -17,6 +17,7 @@ export const LIMITS: Record<string, number> = {
   research: 6,     // /api/research (Stage 6)
   classification: 20,
   extraction: 20,
+  transcription: 12, // /api/transcribe (vault dictation)
 };
 
 export type RateResult = { allowed: boolean; remaining: number };
