@@ -4,8 +4,11 @@ export type Kpi = {
   week_execution_pct: number;
   planned_blocks: number;
   executed_blocks: number;
+  today_planned: number;
+  today_executed: number;
   reps_by_track: Record<string, number>;
   reps_total: number;
+  revenue_week: number;
   revenue_total: number;
   streak: number;
 };
@@ -38,7 +41,11 @@ export type ProjectRow = {
   next_step: string;
 };
 
+export type PlanEntry = { text: string; d: string };
+
 export type BossState = {
+  today: string;
+  week_start: string;
   kpi: Kpi;
   pipeline: {
     stages?: PipelineStage[];
@@ -51,10 +58,11 @@ export type BossState = {
   turns: Turn[];
   transcript_count: number;
   one_problem: string;
-  morning_plan?: string;
-  evening_card?: string;
-  health?: Record<string, { ok: boolean; at: string; err?: string }>;
-  chat_summary?: string;
+  plans: {
+    morning: PlanEntry | null;
+    evening: PlanEntry | null;
+    week: PlanEntry | null;
+  };
   journal: { d: string; text: string }[];
   daily: DailyRow[];
   study: StudySession[];

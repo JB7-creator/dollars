@@ -43,7 +43,9 @@ export function PipelineStrip({
   );
 }
 
-export function Brief({ title, body }: { title: string; body: string }) {
+export function Brief({
+  title, body, empty,
+}: { title: string; body: string; empty?: string }) {
   return (
     <div className="panel p-4">
       <div className="kicker mb-2">{title}</div>
@@ -56,7 +58,7 @@ export function Brief({ title, body }: { title: string; body: string }) {
           ))}
         </div>
       ) : (
-        <div className="text-sm text-white/40">Not generated yet — run the pipeline stage.</div>
+        <div className="text-sm text-white/40">{empty ?? "Not generated yet — run the pipeline stage."}</div>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { Search, MessageSquareQuote, ChevronDown } from "lucide-react";
 import type { BossState, Turn } from "@/lib/types";
 import { TopBar } from "@/components/rail";
 import { Answer } from "@/components/chat";
+import { StatCard } from "@/components/metrics";
 import { cn } from "@/lib/utils";
 
 export default function MemoryPage() {
@@ -86,14 +87,14 @@ export default function MemoryPage() {
           </div>
         </div>
 
-        {state.chat_summary ? (
-          <div className="panel p-4">
-            <div className="kicker mb-2">Rolling summary of past conversations</div>
-            <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-white/70">
-              {state.chat_summary}
-            </pre>
-          </div>
-        ) : null}
+        {/* real transcript count — there is no rolling summary in the TypeScript brain */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StatCard
+            label="Conversations logged"
+            value={state.transcript_count}
+            sub="every turn kept verbatim below"
+          />
+        </div>
 
         {/* full transcript — every turn re-readable */}
         <div className="panel p-4">

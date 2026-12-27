@@ -1,56 +1,66 @@
-# DEPLOY — live link in about 15 minutes
+# DEPLOY — DOLAS (formerly BOSS)
 
-Everything below is copy-paste. Run it in this order and BOSS will be running on a URL you can
-open from your phone.
+Everything below is copy-paste. Run it in this order and DOLAS will be running on a URL you can
+open from your phone. **DOLAS uses real sign-in now** — see Step 3.
 
 ---
 
-## Step 1 — Run the SQL in Supabase (2 min)
+## Step 1 — Run the SQL migrations in Supabase (3 min)
 
 1. Open **https://supabase.com/dashboard/project/cxhprqxeagyohooiilfc**
 2. Left sidebar → **SQL Editor** → **New query**
-3. Open [`supabase/migrations/0001_boss_schema.sql`](../supabase/migrations/0001_boss_schema.sql),
-   copy the **whole file**, paste it in, click **Run**.
-4. The last statement in the file prints a table. Every row must say `rls_enabled = true`.
-   If it does, your data is locked to your account only.
+3. Run each of these in order (copy the **whole file**, paste, **Run**):
+   1. [`supabase/migrations/0001_boss_schema.sql`](supabase/migrations/0001_boss_schema.sql)
+   2. [`supabase/migrations/0003_avatars.sql`](supabase/migrations/0003_avatars.sql)
+   3. [`supabase/migrations/0004_post_exam_os.sql`](supabase/migrations/0004_post_exam_os.sql)
+   4. [`supabase/migrations/0005_dolas_core.sql`](supabase/migrations/0005_dolas_core.sql) —
+      the DOLAS data model: goals, development tracks, tasks, availability, calendar events,
+      thought inbox, evidence library, reviews, behaviour events, assessments, opportunities.
+4. The final query of each file prints a verification table. Every row must say
+   `rls_enabled = true`.
 
-That script creates: `profiles`, `daily_blocks`, `reps`, `revenue`, `journal`, `memories`,
-`chat_log`, `plans`, `study_sessions`, `exam_subjects`, `distraction_log`, `pipeline_state`,
-`projects` — with Row Level Security, four policies per table, indexes, an FTS GIN index, an
-`updated_at` trigger and a `search_transcripts()` function.
+(`0002` is only a repair patch for a failed 0001 — you can skip it on a clean run.)
 
-## Step 2 — Get your three keys (2 min)
+## Step 2 — Get your keys (2 min)
 
 **Supabase → Project Settings → API**
 
 | Key | Where it goes | Secret? |
 |---|---|---|
 | Project URL | `NEXT_PUBLIC_SUPABASE_URL` | no (public) |
-| `anon` / `publishable` key | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | no (RLS protects rows) |
-| `service_role` / `secret` key | `SUPABASE_SERVICE_ROLE_KEY` | **yes — server only** |
-| **User UID** | `BOSS_USER_ID` | no (it's your account id) |
+| `anon` / `publishable` key | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | no (RLS + sign-in protect rows) |
+| `service_role` / `secret` key | `SUPABASE_SERVICE_ROLE_KEY` | **yes — server only, scripts only** |
 
-**User UID**: Supabase → **Authentication** → **Users** → click your email → copy the
-**User UID** (a uuid). Single-user MVP: the app reads and writes as you, server-side, so the
-service role key never reaches the browser.
+**LLM keys**: `GROQ_API_KEY` (primary), `GEMINI_API_KEY` (fallback), plus optional
+`NVIDIA_API_KEY` / `OPENROUTER_API_KEY`. The app answers with whichever is configured first
+and falls back automatically.
 
-> Sign up first if the Users list is empty: Authentication → Users → **Add user** → your email
-> + a password. Use the same email for everything.
+## Step 3 — Real authentication (NEW — the old app had none)
 
-**LLM key**: https://console.groq.com/keys → create a key → `GROQ_API_KEY`.
-Free tier, `openai/gpt-oss-20b` is the default and it answers in 3–10 s. Gemini
-(`GEMINI_API_KEY` from https://aistudio.google.com/apikey) is the automatic second tier.
+The old app identified you with a `BOSS_USER_ID` env var — anyone with the URL could read and
+write your data. DOLAS signs you in properly:
 
-## Step 3 — Fill in `.env` locally (1 min)
+1. Supabase → **Authentication → Users** → make sure your account exists (email + password).
+   Use **Add user** if not. This is your DOLAS login.
+2. Sign in at `/login` in the app with that email and password.
+3. **One-time data migration** (only if you already have data under the old env-var id):
+   copy both UIDs into [`supabase/scripts/remap_legacy_user.sql`](supabase/scripts/remap_legacy_user.sql),
+   run it in the SQL editor, and check its VERIFY query. Existing rows (projects, memories,
+   transcripts…) become owned by your real account.
+4. `BOSS_USER_ID` is now only used by the seed script. After remapping, you can run
+   `npm run seed -- --uid <your-real-uid>` to reseed the profile, projects and development
+   tracks against your real account.
+
+## Step 4 — Fill in `.env` locally (1 min)
 
 ```bash
 cd web
-cp .env.example .env      # then paste your keys into .env
+cp .env.example .env.local   # then paste your keys into .env.local
 ```
 
-`.env` is gitignored. Never commit it.
+`.env.local` is gitignored. Never commit it.
 
-## Step 4 — Seed the board with who you are (1 min)
+## Step 5 — Seed the board with who you are (1 min)
 
 ```bash
 cd web
@@ -58,9 +68,18 @@ npm run seed
 ```
 
 This pushes your master profile, all five real projects (MNUC Marketplace, DeVote, Vector One,
-Rukwaro Autospares, the collaboration idea) and 14 durable memories. Re-runnable — it upserts.
+Rukwaro Autospares, the collaboration idea), 14 durable memories, the six exam units and the
+five DOLAS development tracks. Re-runnable — it upserts.
 
-## Step 5 — Check it locally (1 min)
+## Step 6 — Tests and build (2 min)
+
+```bash
+cd web
+npm test     # calendar/KPI math unit tests
+npm run build
+```
+
+## Step 7 — Check it locally (1 min)
 
 ```bash
 cd web
@@ -68,7 +87,7 @@ npm run build
 npm start                # http://localhost:3000
 ```
 
-## Step 6 — Push to Netlify (5 min)
+## Step 8 — Push to Netlify (5 min)
 
 ```bash
 git init && git add -A && git commit -m "BOSS"

@@ -23,7 +23,7 @@ export function pipelineStages(state: BossState): PipelineStage[] {
     ok: Boolean(src[k]?.ok),
     at: src[k]?.at ?? "",
     note: src[k]?.note ?? "",
-    desc: "",
+    desc: gateNote(k),
   }));
 }
 
@@ -31,7 +31,7 @@ export function pipelineStages(state: BossState): PipelineStage[] {
 export function gateNote(key: string): string {
   switch (key) {
     case "sync":
-      return "calendar + inbox pulled into local facts";
+      return "enter your timetable manually — Google sync planned";
     case "plan":
       return "DRILL wrote today's brief";
     case "reps":
@@ -39,9 +39,9 @@ export function gateNote(key: string): string {
     case "review":
       return "MIRROR scored the day against the plan";
     case "memory":
-      return "durable facts extracted about him";
+      return "durable facts recorded from your conversations";
     case "week":
-      return "the whole board answered the weekly question";
+      return "Board reviews the calendar week from recorded evidence";
     default:
       return "";
   }

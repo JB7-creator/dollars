@@ -51,7 +51,7 @@
 | D32 | "Private — local only" journal claim false (entries go to Supabase) | `web/app/(app)/journal/page.tsx:34` |
 | D33 | `logDay` never writes `hours`; `study_minutes_week` is a 14-day total; `distractions_week` is 30-day | `web/lib/store.ts:174-177, 526+550-551` |
 
-Full audit reports: `docs/audit-web.md`, `docs/audit-python-supabase.md` (from subagent audits).
+Full audit record: `docs/AUDIT.md` (scope, method, headline conclusions).
 
 ### Key architectural finding
 The Python agent (`boss-agent/`) and the TypeScript store duplicate a backend with no feature

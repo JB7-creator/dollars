@@ -67,8 +67,21 @@ export default function PipelinePage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Brief title="Morning brief" body={state.morning_plan ?? ""} />
-          <Brief title="Evening scorecard" body={state.evening_card ?? ""} />
+          <Brief
+            title="Morning brief"
+            body={state.plans?.morning?.text ?? ""}
+            empty="Not generated yet — run the morning gate."
+          />
+          <Brief
+            title="Evening scorecard"
+            body={state.plans?.evening?.text ?? ""}
+            empty="Not generated yet — run the evening gate."
+          />
+          <Brief
+            title="Weekly board review"
+            body={state.plans?.week?.text ?? ""}
+            empty="Not generated yet — run the weekly review."
+          />
         </div>
 
         <div className="panel p-4">

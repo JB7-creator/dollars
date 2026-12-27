@@ -154,8 +154,16 @@ export default function DashboardPage() {
 
         {/* briefs */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <Brief title="Morning brief — DRILL" body={state.morning_plan ?? ""} />
-          <Brief title="Evening scorecard — MIRROR" body={state.evening_card ?? ""} />
+          <Brief
+            title="Morning brief — DRILL"
+            body={state.plans?.morning?.text ?? ""}
+            empty="Not generated yet — run the morning gate."
+          />
+          <Brief
+            title="Evening scorecard — MIRROR"
+            body={state.plans?.evening?.text ?? ""}
+            empty="Not generated yet — run the evening gate."
+          />
         </div>
 
         {/* heatmap + reps + memory */}
