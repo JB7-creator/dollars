@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Target, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
-  FolderKanban, Swords, Compass, LogOut,
+  FolderKanban, Swords, Compass, LogOut, Landmark,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/skills", label: "Skills & URLs", icon: Compass, badge: "10H" },
+  { href: "/board", label: "Intelligence Board", icon: Landmark },
   { href: "/chat", label: "Board Room", icon: MessageSquare },
   { href: "/chat?mode=war-room", label: "Scenario War Room", icon: Swords, badge: "1%" },
   { href: "/study", label: "Study & Focus", icon: GraduationCap },

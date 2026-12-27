@@ -306,6 +306,57 @@ If nothing durable and new, reply the single word: NONE`;
   }
 }
 
+/**
+ * Structured JSON call: runs the same provider cascade but demands a JSON
+ * object reply, parses it, and validates it with a zod schema. Used by the
+ * conversational onboarding extractor and (later) the orchestrator's intent
+ * classifier. Throws with a readable message when every provider fails or no
+ * reply parses.
+ */
+export async function askJson<T>(
+  opts: {
+    system: string;
+    user: string;
+    maxTokens?: number;
+    /** A zod schema (or anything with the same safeParse shape). */
+    schema: { safeParse: (v: unknown) => { success: boolean; data?: T; error?: unknown } };
+  },
+): Promise<T> {
+  const list = providers();
+  if (!list.length) {
+    throw new Error("No API key configured. Set GROQ_API_KEY (recommended) or GEMINI_API_KEY.");
+  }
+  const messages: Msg[] = [
+    { role: "system", content: opts.system },
+    { role: "user", content: opts.user },
+  ];
+  const maxTokens = opts.maxTokens ?? 1200;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  const failures: string[] = [];
+  try {
+    for (const p of list) {
+      try {
+        const raw = await chat(p, messages, maxTokens, ctrl.signal);
+        // Models like to wrap JSON in code fences or prose — extract the object.
+        const start = raw.indexOf("{");
+        const end = raw.lastIndexOf("}");
+        if (start === -1 || end <= start) throw new Error("reply contained no JSON object");
+        const parsed = opts.schema.safeParse(JSON.parse(raw.slice(start, end + 1)));
+        if (!parsed.success || parsed.data === undefined) {
+          throw new Error("reply JSON failed schema validation");
+        }
+        return parsed.data;
+      } catch (e) {
+        failures.push(`${p.name}/${p.model}: ${(e as Error).message.slice(0, 140)}`);
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  throw new Error(`structured call failed on all providers: ${failures.join(" | ")}`);
+}
+
 /** Weekly board review: every advisor answers the same question. */
 export async function askAll(
   question: string,

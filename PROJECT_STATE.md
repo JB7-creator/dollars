@@ -68,9 +68,9 @@ the web runtime. Rationale: D3's silent no-ops, dual-write divergence, and the e
 | Stage | Scope | Status |
 |-------|-------|--------|
 | 0 | Repository audit + architecture assessment | **done** (docs/ARCHITECTURE.md, defect register D1–D33) |
-| 1 | Stabilization: real Supabase auth on API routes, fix defects, verified writes | **in progress** (see below) |
-| 2 | Personal intelligence: conversational onboarding, profile, goal hierarchy (annual→daily) | pending |
-| 3 | Development tracks, milestones, tasks, calendar-aware scheduling, adaptive replanning | schema landed (0005) |
+| 1 | Stabilization: real Supabase auth on API routes, fix defects, verified writes | **done + browser-verified** (11/11 Playwright security checks) |
+| 2 | Personal intelligence: conversational onboarding, profile, goal hierarchy (annual→daily) | **in progress** — /api/onboarding + /api/goals landed; UI building |
+| 3 | Development tracks, milestones, tasks, calendar-aware scheduling, adaptive replanning | schema landed (0005); availability engine + 9 tests landed |
 | 4 | Seven knowledge-based lenses + central orchestrator, evidence requirements | pending |
 | 5 | Behavioural intelligence, focus support, analytics, review cycles | pending |
 | 6 | Thought Inbox + dictation provider abstraction + cited web research | pending |
@@ -101,6 +101,24 @@ Landed (verified by `npx tsc --noEmit` clean, `npm run build` passing, `npm test
 - DOLAS schema migration `0005_dolas_core.sql` (17 new tables, 0001-grade RLS, re-hardens
   schedule_blocks per D10) + one-time `supabase/scripts/remap_legacy_user.sql`.
 - Sign-out in the rail; DOLAS branding on onboarding/login/rail.
+- Browser verification (Playwright, production build, 11/11): unauthenticated pages
+  redirect to /login; /api/{state,write,ask,profile,pipeline} all return 401 JSON without a
+  session; bad credentials get honest errors; /api/health leaks nothing (D28). En route:
+  found and killed a stray `next dev` process corrupting the production .next build.
+
+### Stage 2/3 progress
+- `lib/dolas-store.ts`: goals (self-referencing hierarchy), dev tracks, onboarding answers —
+  session-scoped, verified writes.
+- `app/api/onboarding`: conversational interview (GET = known/missing map; POST = one turn).
+  LLM structured extraction via new `askJson` (JSON-mode cascade call + zod validation);
+  saves ONLY user-stated values; never invents; dedupes goals; flips the real `onboarded`
+  gate when the interview completes. Rate-limited via classification telemetry.
+- `app/api/goals`: full CRUD with zod validation + verified writes.
+- Advisors now receive a "WHERE THIS IS GOING" context block (active annual goals + children)
+  and a "HOW HE ACTUALLY OPERATES" block (self-reported behavioural patterns) — brief §3/§6.
+- `lib/planning/availability.ts` + 9 unit tests: deterministic free-window computation from
+  weekly commitments + one-off events (Monday-aligned weeks, all-day events, merged
+  overlaps, minimum-block filtering). The planner will never let an LLM do this math.
 
 ## Engineering rules (from brief §18 — binding)
 Inspect before changing · no fake functionality · every metric traceable · every DB write

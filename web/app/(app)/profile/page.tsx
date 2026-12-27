@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Save, RefreshCw, MessagesSquare } from "lucide-react";
 import type { BossState } from "@/lib/types";
 import { TopBar } from "@/components/rail";
 import { AvatarUploader } from "@/components/avatar";
@@ -28,6 +29,7 @@ const FIELDS: { key: keyof Profile; label: string; area?: boolean }[] = [
 type Profile = Record<string, string>;
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [state, setState] = useState<BossState | null>(null);
   const [form, setForm] = useState<Profile>({});
   const [saving, setSaving] = useState(false);
@@ -79,12 +81,22 @@ export default function ProfilePage() {
       />
       <div className="flex-1 space-y-5 overflow-y-auto p-6">
         <div className="panel p-5">
-          <div className="kicker mb-1">Update any time</div>
-          <p className="max-w-2xl text-[13px] leading-relaxed text-white/55">
-            Every advisor reads this before every answer. Change your name, your goal, your fear or
-            your exam dates and the next reply changes with it. Nothing is hidden behind a
-            &quot;profile complete&quot; screen you can never return to.
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="kicker mb-1">Update any time</div>
+              <p className="max-w-2xl text-[13px] leading-relaxed text-white/55">
+                Every advisor reads this before every answer. Change your name, your goal, your
+                fear or your exam dates and the next reply changes with it. Nothing is hidden
+                behind a &quot;profile complete&quot; screen you can never return to.
+              </p>
+            </div>
+            <button
+              onClick={() => router.push("/onboarding")}
+              className="btn-ghost shrink-0 !px-3 !py-1.5 !text-[12px]"
+            >
+              <MessagesSquare className="h-3.5 w-3.5" /> Update via conversation
+            </button>
+          </div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
