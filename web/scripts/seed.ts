@@ -200,6 +200,23 @@ async function main() {
   if (pErr) throw new Error(`profiles: ${pErr.message}`);
   console.log(`profile upserted for ${UID}`);
 
+  // DOLAS development tracks (migration 0005). The planner and goal hierarchy
+  // link every task to one of these. Users can edit or remove them in the app.
+  const TRACKS = [
+    { slug: "academic", name: "Academic Development", long_term_objective: "70+ in every unit; degree classification protected", time_budget_hours_week: 14, priority: 1, is_default: true },
+    { slug: "ai-ml", name: "Technical & AI/ML Engineering", long_term_objective: "Working ML proficiency, proven by shipped public tools", time_budget_hours_week: 21, priority: 1, is_default: true },
+    { slug: "business", name: "Entrepreneurship & Business", long_term_objective: "Independent income from products and client work", time_budget_hours_week: 14, priority: 2, is_default: true },
+    { slug: "effectiveness", name: "Personal Effectiveness", long_term_objective: "Consistent execution, focus, and energy management", time_budget_hours_week: 7, priority: 2, is_default: true },
+    { slug: "visibility", name: "Content & Professional Visibility", long_term_objective: "A public body of work that pulls opportunities inbound", time_budget_hours_week: 7, priority: 3, is_default: true },
+  ];
+  for (const t of TRACKS) {
+    const { error } = await db
+      .from("dev_tracks")
+      .upsert({ ...t, user_id: UID, status: "active" }, { onConflict: "user_id,slug" });
+    if (error) throw new Error(`dev_tracks/${t.slug}: ${error.message}`);
+  }
+  console.log(`${TRACKS.length} development tracks upserted`);
+
   for (const p of PROJECTS) {
     const { error } = await db
       .from("projects")

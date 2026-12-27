@@ -44,6 +44,12 @@ export function masterContext(f: Partial<MasterProfileFields>, projects: Project
   if (f.phase) lines.push(`CURRENT LIFE PHASE: ${f.phase}`);
   if (f.exam_note) lines.push(`Academic / exam status: ${f.exam_note}`);
   if (f.tone) lines.push(`Tone he asked for: ${f.tone}`);
+  // The master profile editor's text — his own words, verbatim. This field was
+  // stored but never read before Stage 1 (defect: stored-but-unconsumed).
+  if (f.master_profile?.trim()) {
+    lines.push("## HIS MASTER PROFILE (his own words, verbatim — foundational, never recite it back)");
+    lines.push(f.master_profile.trim().slice(0, 2400));
+  }
 
   if (projects.length) {
     lines.push("## HIS PROJECTS (evidence, not intentions — do not treat explored as committed)");

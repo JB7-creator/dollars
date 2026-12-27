@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sbAdmin, supabaseConfigured, ownerId } from "@/lib/supabase";
+import { requireUser } from "@/lib/auth";
 import { stateSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -14,14 +14,16 @@ const TYPES: Record<string, string> = {
   "image/gif": "gif",
 };
 
+/**
+ * Avatar upload. Uses the caller's SESSION (not the service role), so the
+ * storage RLS policies from 0003 actually govern the write: a user can only
+ * write into avatars/<their-own-uid>/.
+ */
 export async function POST(req: Request) {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const ctx = { sb: auth.sb, uid: auth.user.id };
   try {
-    if (!supabaseConfigured || !ownerId()) {
-      return NextResponse.json(
-        { error: "Supabase is not configured on this deployment — the picture needs storage." },
-        { status: 400 },
-      );
-    }
     const body = await req.json();
     const dataUrl = String(body.dataUrl || "");
     const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -41,12 +43,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const uid = ownerId()!;
     const ext = TYPES[mime];
-    const path = `${uid}/avatar.${ext}`;
+    const path = `${ctx.uid}/avatar.${ext}`;
 
     // Overwrite: fixed path means no orphan files and one cache-busted URL.
-    const up = await sbAdmin().storage.from("avatars").upload(path, bytes, {
+    const up = await ctx.sb.storage.from("avatars").upload(path, bytes, {
       contentType: mime,
       upsert: true,
     });
@@ -59,13 +60,10 @@ export async function POST(req: Request) {
         { status: 500 },
       );
     }
-    const pub = sbAdmin().storage.from("avatars").getPublicUrl(path);
+    const pub = ctx.sb.storage.from("avatars").getPublicUrl(path);
     const url = `${pub.data.publicUrl}?v=${Date.now()}`;
 
-    const save = await sbAdmin()
-      .from("profiles")
-      .update({ avatar_url: url })
-      .eq("id", uid);
+    const save = await ctx.sb.from("profiles").update({ avatar_url: url }).eq("id", ctx.uid);
     if (save.error) {
       return NextResponse.json(
         { error: `profile update failed: ${save.error.message}` },
@@ -73,21 +71,22 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true, avatar_url: url, state: await stateSnapshot() });
+    return NextResponse.json({ ok: true, avatar_url: url, state: await stateSnapshot(ctx) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
 }
 
 export async function DELETE() {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const ctx = { sb: auth.sb, uid: auth.user.id };
   try {
-    if (!supabaseConfigured || !ownerId()) {
-      return NextResponse.json({ error: "no supabase" }, { status: 400 });
-    }
-    const uid = ownerId()!;
-    // remove whatever extension is present
-    await sbAdmin().storage.from("avatars").remove([`${uid}/avatar.jpg`, `${uid}/avatar.png`, `${uid}/avatar.webp`, `${uid}/avatar.gif`]);
-    await sbAdmin().from("profiles").update({ avatar_url: "" }).eq("id", uid);
+    // remove whatever extension is present (own folder only — RLS enforces too)
+    await ctx.sb.storage.from("avatars").remove([
+      `${ctx.uid}/avatar.jpg`, `${ctx.uid}/avatar.png`, `${ctx.uid}/avatar.webp`, `${ctx.uid}/avatar.gif`,
+    ]);
+    await ctx.sb.from("profiles").update({ avatar_url: "" }).eq("id", ctx.uid);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

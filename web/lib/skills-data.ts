@@ -1,5 +1,5 @@
 // ============================================================================
-// SKILL STACK, ROLE MODELS, VERIFIED RESOURCES & 10-HOUR DAILY SCHEDULE
+// SKILL STACK, ROLE MODELS, VERIFIED RESOURCES & THE DAILY SPRINT SCHEDULE
 // Single source of truth used by both the AI advisors and the /skills + / UI.
 // ============================================================================
 
@@ -175,7 +175,7 @@ export const SKILL_TRACKS: SkillTrack[] = [
   {
     id: "content",
     name: "Content Creation",
-    tagline: "Document your 10h/day build in public so opportunities come to you",
+    tagline: "Document your 10.5h/day sprint build in public so opportunities come to you",
     software: "Phone camera / screen recorder + CapCut Desktop",
     roleModels: [
       {
@@ -225,6 +225,14 @@ export type ScheduleSlot = {
   goal: string;
 };
 
+/**
+ * The daily time-block plan. HONEST TOTAL: these blocks sum to 10.5 hours
+ * (2.5 + 3.5 + 2.5 + 1.5 + 0.5) — never label it "10h". Use DAILY_SPRINT_HOURS
+ * below, or the literal "10.5-hour sprint".
+ * The legacy export name DAILY_10H_SCHEDULE is kept for compatibility;
+ * slot keys / times / tracks are a contract consumed by the schedule_blocks
+ * table (slot_key, start_time, end_time, track, title) — do not rename them.
+ */
 export const DAILY_10H_SCHEDULE: ScheduleSlot[] = [
   {
     key: "block_python",
@@ -272,6 +280,9 @@ export const DAILY_10H_SCHEDULE: ScheduleSlot[] = [
     goal: "Log shipped proof, diagnose any friction with logic, lock tomorrow's #1 rep.",
   },
 ];
+
+/** Computed (not hardcoded) total hours of the daily sprint: 10.5. */
+export const DAILY_SPRINT_HOURS = DAILY_10H_SCHEDULE.reduce((sum, s) => sum + s.hours, 0);
 
 export function skillsPromptDigest(): string {
   return SKILL_TRACKS.map(

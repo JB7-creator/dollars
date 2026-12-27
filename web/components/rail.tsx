@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, MessageSquare, Activity, Brain, Users, NotebookPen, GraduationCap, UserCog,
-  FolderKanban, Swords, Compass,
+  FolderKanban, Swords, Compass, LogOut,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -26,6 +26,7 @@ const NAV = [
 
 export function Rail() {
   const pathname = usePathname();
+  const router = useRouter();
   const [me, setMe] = useState<{ name: string; avatar_url: string } | null>(null);
 
   useEffect(() => {
@@ -38,13 +39,19 @@ export function Rail() {
       .catch(() => {});
   }, [pathname]);
 
+  async function signOut() {
+    await fetch("/auth/signout", { method: "POST" }).catch(() => {});
+    router.replace("/login");
+    router.refresh();
+  }
+
   return (
     <aside className="flex w-[220px] shrink-0 flex-col border-r border-white/10 bg-ink">
       <div className="flex items-center gap-2.5 px-5 py-5">
         <Avatar url={me?.avatar_url || undefined} name={me?.name || "B"} size={34} />
         <div className="min-w-0">
           <div className="truncate font-display text-sm font-semibold tracking-wide text-white">
-            {me?.name || "BOSS"}
+            {me?.name || "DOLAS"}
           </div>
           <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[.16em] text-deepblue-soft">
             <span>1% OS</span>
@@ -84,6 +91,15 @@ export function Rail() {
           );
         })}
       </nav>
+      <div className="px-5 pb-2 pt-1">
+        <button
+          onClick={signOut}
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] text-white/40 transition hover:bg-white/[.04] hover:text-white/75"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign out
+        </button>
+      </div>
       <div className="px-5 py-4 text-[10px] leading-relaxed text-white/25">
         One brain. Seven lenses.
         <br />

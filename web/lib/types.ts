@@ -1,3 +1,5 @@
+import { ADVISORS as personaAdvisors } from "./personas";
+
 export type Kpi = {
   week_execution_pct: number;
   planned_blocks: number;
@@ -65,14 +67,11 @@ export type BossState = {
   onboarded?: boolean;
 };
 
-export const ADVISORS = [
-  { id: "board", name: "Board of Directors", sub: "Chief of Staff & Council", tone: "gold" },
-  { id: "drill", name: "DRILL", sub: "Alex Hormozi & Leila", tone: "gold" },
-  { id: "scaler", name: "SCALER", sub: "The Shovel Seller & Sanchez", tone: "gold" },
-  { id: "strategist", name: "STRATEGIST", sub: "Steve Jobs & Speed Engine", tone: "deepblue" },
-  { id: "engineer", name: "ENGINEER", sub: "Andrej Karpathy", tone: "green" },
-  { id: "mirror", name: "MIRROR", sub: "Brutal Truth & Fear Killer", tone: "red" },
-  { id: "cultivator", name: "CULTIVATOR", sub: "Future-Self & Master Pitcher", tone: "deepblue" },
-] as const;
+// Single advisor registry: the UI view of the one source of truth in
+// lib/personas.ts (fixes the divergent-dual-registry defect D26).
+export type AdvisorUi = { id: string; name: string; sub: string; tone: string };
+export const ADVISORS: readonly AdvisorUi[] = personaAdvisors.map((a) => ({
+  id: a.id, name: a.name, sub: a.sub, tone: a.tone,
+}));
 
 export const TRACKS = ["design", "pitch", "code", "content", "exposure"] as const;

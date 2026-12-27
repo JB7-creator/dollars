@@ -1,25 +1,48 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
 import { ask, harvestFacts } from "@/lib/brain";
+import { checkRate, recordUsage } from "@/lib/rate-limit";
 import {
   loadProfile, listMemories, listTurns, logTurn, addMemory, listProjects, stateSnapshot,
 } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+// Vercel-specific; Netlify caps at 60s regardless — brain budget is 45s.
+export const maxDuration = 60;
+
+const Body = z
+  .object({
+    persona: z.string().min(1).max(40),
+    message: z.string().min(1).max(4000),
+    context: z.string().max(4000).optional(),
+  })
+  .strict();
 
 export async function POST(req: Request) {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const ctx = { sb: auth.sb, uid: auth.user.id };
+
   try {
-    const { persona, message, context } = await req.json();
-    if (!persona || !message) {
-      return NextResponse.json({ error: "persona and message required" }, { status: 400 });
+    const parsed = Body.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "invalid payload", issues: parsed.error.issues }, { status: 400 });
+    }
+    const { persona, message, context } = parsed.data;
+
+    const rate = await checkRate(ctx, "chat");
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "rate_limited", detail: "AI endpoint limit reached for this minute. Wait a moment and retry." },
+        { status: 429 },
+      );
     }
 
     const [profile, memories, turns] = await Promise.all([
-      loadProfile(),
-      listMemories(24),
-      listTurns(6),
+      loadProfile(ctx), listMemories(ctx, 24), listTurns(ctx, 6),
     ]);
-    const [state, projects] = await Promise.all([stateSnapshot(), listProjects()]);
+    const [state, projects] = await Promise.all([stateSnapshot(ctx), listProjects(ctx)]);
 
     // Rolling context the board always sees: his numbers, his exams, his distractions, and his mistake history.
     const mistakes = memories.filter((m) =>
@@ -34,48 +57,65 @@ export async function POST(req: Request) {
         ? [
             `## HIS RECORDED MISTAKES & RELAPSE PATTERNS (PREVENT RELAPSE!):`,
             ...mistakes.map((m) => `- [${m.kind.toUpperCase()}] ${m.text}`),
-            `ANTI-RELAPSE LAW: If Billy's message repeats any of these excuses or avoidance traps, CALL IT OUT IN YOUR VERY FIRST SENTENCE. Do not let him slide into old mistakes.`,
-            "".trim(),
+            `ANTI-RELAPSE LAW: If his message repeats any of these excuses or avoidance traps, CALL IT OUT IN YOUR VERY FIRST SENTENCE. Do not let him slide into old mistakes.`,
           ].join("\n")
         : "";
 
     const live = [
       `## LIVE CONTEXT (numbers only - cite these, never invent)`,
       `Blocks this week: ${state.kpi.executed_blocks}/${state.kpi.planned_blocks} (${state.kpi.week_execution_pct}%)`,
-      `Streak: ${state.kpi.streak} days | reps this week: ${state.kpi.reps_total} (${JSON.stringify(state.kpi.reps_by_track)})`,
-      `Study minutes last 14 days: ${state.study.reduce((s, x) => s + x.minutes, 0)}`,
-      `Distractions logged last 30 days: ${state.distractions.length}`,
+      `Today: ${state.kpi.today_executed}/${state.kpi.today_planned} planned blocks | Streak: ${state.kpi.streak} days`,
+      `Reps this week: ${state.kpi.reps_total} (${JSON.stringify(state.kpi.reps_by_track)})`,
+      `Study minutes this week: ${state.study.reduce((s, x) => s + x.minutes, 0)}`,
+      `Distractions logged this week: ${state.distractions.length}`,
+      `Revenue recorded all-time: $${state.kpi.revenue_total} (label: manually recorded)`,
       `Exam situation: ${profile.exam_note || "not recorded"}`,
       mistakeContext,
-      "".trim(),
     ].filter(Boolean).join("\n");
 
     const mergedContext = [live, context ?? ""].filter(Boolean).join("\n\n---\n\n");
 
+    const startedAt = Date.now();
     const result = await ask({
-      persona: String(persona),
-      message: String(message),
-      profile,
+      persona, message, profile,
       context: mergedContext,
       memories: regularMemories.map((m) => m.text),
       recentTurns: turns,
       projects,
     });
 
-    // persist the turn, then harvest durable facts (never blocks the reply)
-    await logTurn(persona, String(message), result.answer);
-    harvestFacts(String(message), result.answer).then(async (facts) => {
+    // Honest telemetry (rate limiter + latency record).
+    await recordUsage(ctx, {
+      provider: result.brain, kind: "chat",
+      latency_ms: Date.now() - startedAt, ok: true,
+    });
+
+    // Persist the turn. If ONLY the log write fails, the paid answer still
+    // returns — with an honest warning (was: 500 discarding the answer, D18).
+    let warning: string | undefined;
+    try {
+      await logTurn(ctx, persona, message, result.answer);
+    } catch (logErr) {
+      warning = `reply not saved to transcript: ${(logErr as Error).message.slice(0, 120)}`;
+    }
+
+    // Harvest durable facts AFTER the response is returned (serverless-safe
+    // via after(); was a floating promise that could be frozen, D18).
+    after(async () => {
+      const facts = await harvestFacts(message, result.answer);
       for (const f of facts) {
         try {
-          await addMemory(f.kind, f.fact);
+          await addMemory(ctx, f.kind, f.fact);
         } catch {
           /* memory write failure must never break a reply */
         }
       }
-    }).catch(() => {});
+    });
 
-    return NextResponse.json(result);
+    return NextResponse.json(warning ? { ...result, warning } : result);
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    const msg = (e as Error).message;
+    await recordUsage(ctx, { provider: "cascade", kind: "chat", ok: false, error: msg }).catch(() => {});
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

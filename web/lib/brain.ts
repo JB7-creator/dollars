@@ -219,7 +219,10 @@ export async function ask(input: AskInput): Promise<AskResult> {
   }
   const maxTokens = input.maxTokens ?? 2400;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 180_000);
+  // Budget must fit the host's function ceiling: Netlify collapses all routes
+  // into one function with a hard, non-configurable 60s cap (netlify.toml).
+  // 45s leaves room for DB reads/writes inside the same request. (defect D19)
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
 
   let lastErr: Error | null = null;
   const failures: string[] = [];

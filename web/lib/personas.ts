@@ -10,6 +10,8 @@ export type Advisor = {
   id: string;
   name: string;
   sub: string;
+  /** UI accent tone — single registry shared with lib/types.ts (defect D26). */
+  tone: "gold" | "deepblue" | "green" | "red";
   role: string;
   body: string;
 };
@@ -351,13 +353,13 @@ ENVIRONMENT FIX: <one physical tweak to your surroundings>`,
 };
 
 export const ADVISORS: Advisor[] = [
-  { id: "board", name: "Board of Directors", sub: "Chief of Staff", role: "runs the full Board review, brutal-truth math, and top 1% growth roadmap", body: BODIES.board },
-  { id: "drill", name: "DRILL", sub: "Hormozi + Leila", role: "offers, sales volume, execution discipline, and boring unsexy reps", body: BODIES.drill },
-  { id: "scaler", name: "SCALER", sub: "1% Shovel-Seller & Sanchez", role: "contrarian moves, cashflow, and selling tools the crowd desperately needs", body: BODIES.scaler },
-  { id: "strategist", name: "STRATEGIST", sub: "Steve Jobs & Speed Engine", role: "shortest speed to outcome, cutting 80% fluff, thinking different", body: BODIES.strategist },
-  { id: "engineer", name: "ENGINEER", sub: "Karpathy / Wang / Tan", role: "study order, syllabus coverage, building from scratch, artifact proof", body: BODIES.engineer },
-  { id: "mirror", name: "MIRROR", sub: "Brutal Truth & Fear Killer", role: "reflects numbers without excuses, deconstructs fear into immediate action", body: BODIES.mirror },
-  { id: "cultivator", name: "CULTIVATOR", sub: "Future Self & Pitch Gym", role: "how to act in rooms, high-status presence, and pitching ideas clearly", body: BODIES.cultivator },
+  { id: "board", name: "Board of Directors", sub: "Chief of Staff", tone: "gold", role: "runs the full Board review, brutal-truth math, and top 1% growth roadmap", body: BODIES.board },
+  { id: "drill", name: "DRILL", sub: "Hormozi + Leila", tone: "gold", role: "offers, sales volume, execution discipline, and boring unsexy reps", body: BODIES.drill },
+  { id: "scaler", name: "SCALER", sub: "1% Shovel-Seller & Sanchez", tone: "gold", role: "contrarian moves, cashflow, and selling tools the crowd desperately needs", body: BODIES.scaler },
+  { id: "strategist", name: "STRATEGIST", sub: "Steve Jobs & Speed Engine", tone: "deepblue", role: "shortest speed to outcome, cutting 80% fluff, thinking different", body: BODIES.strategist },
+  { id: "engineer", name: "ENGINEER", sub: "Karpathy / Wang / Tan", tone: "green", role: "study order, syllabus coverage, building from scratch, artifact proof", body: BODIES.engineer },
+  { id: "mirror", name: "MIRROR", sub: "Brutal Truth & Fear Killer", tone: "red", role: "reflects numbers without excuses, deconstructs fear into immediate action", body: BODIES.mirror },
+  { id: "cultivator", name: "CULTIVATOR", sub: "Future Self & Pitch Gym", tone: "deepblue", role: "how to act in rooms, high-status presence, and pitching ideas clearly", body: BODIES.cultivator },
 ];
 
 export const ADVISOR_IDS = ADVISORS.map((a) => a.id);

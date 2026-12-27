@@ -68,7 +68,6 @@ export default function OnboardingPage() {
 
   const cur = STEPS[step];
   const progress = Math.round((step / STEPS.length) * 100);
-  const missing = cur.fields.filter((f) => !f.hint ? !f.label : !form[f.key].trim());
   const requiredMissing = cur.fields.filter(
     (f) => f.key === "name" || f.key === "one_problem" || f.key === "goal_12m",
   );
@@ -82,12 +81,12 @@ export default function OnboardingPage() {
     setSaving(true);
     setErr("");
     try {
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | boolean> = {
         ...form,
         exam_note: form.exam_date || form.exam_subjects
           ? `exams start ${form.exam_date || "unknown"}: ${form.exam_subjects}`.trim()
           : "",
-        onboarded: "true",
+        onboarded: true, // the gate flag is now REAL (was silently dropped: defect D16)
       };
       delete payload.exam_date;
       delete payload.exam_subjects;
@@ -97,16 +96,19 @@ export default function OnboardingPage() {
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      await fetch("/api/write", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "memory", kind: "identity", text: `${form.name}: ${form.identity || form.story}`.slice(0, 300) }),
-      });
+      if (!res.ok || data.error) throw new Error(data.error || `profile save failed (${res.status})`);
+      // Side writes are checked; a failure is reported, not swallowed.
+      const sideWrites: Promise<Response>[] = [
+        fetch("/api/write", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "memory", kind: "identity", text: `${form.name}: ${form.identity || form.story}`.slice(0, 300) }),
+        }),
+      ];
       if (form.exam_date && form.exam_subjects) {
         for (const line of form.exam_subjects.split(/[;\n]/).map((s) => s.trim()).filter(Boolean)) {
           const m = line.match(/^([^:]+):\s*(\d{4}-\d{2}-\d{2})/);
-          await fetch("/api/write", {
+          sideWrites.push(fetch("/api/write", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -116,8 +118,13 @@ export default function OnboardingPage() {
               confidence: 1,
               weight: 3,
             }),
-          });
+          }));
         }
+      }
+      const results = await Promise.all(sideWrites);
+      const failed = results.filter((r) => !r.ok);
+      if (failed.length) {
+        throw new Error(`Profile saved, but ${failed.length} follow-up write(s) failed. Check the profile page.`);
       }
       router.push("/");
     } catch (e) {
@@ -132,10 +139,10 @@ export default function OnboardingPage() {
       <div className="mx-auto max-w-2xl">
         <div className="mb-8 flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-gold font-display text-sm font-bold text-ink">
-            B
+            D
           </div>
           <div>
-            <div className="font-display text-sm font-semibold tracking-wide text-white">BOSS</div>
+            <div className="font-display text-sm font-semibold tracking-wide text-white">DOLAS</div>
             <div className="text-[10px] uppercase tracking-[.16em] text-white/35">
               Build your profile first
             </div>
@@ -212,8 +219,8 @@ export default function OnboardingPage() {
         </div>
 
         <p className="mt-8 text-[11px] leading-relaxed text-white/25">
-          Everything here is stored against your account only (Row Level Security). It is the
-          memory every advisor reads before they answer.
+          Everything here is stored against your signed-in account only, enforced by Row Level
+          Security on the database. It is the memory every advisor reads before they answer.
         </p>
       </div>
     </main>
