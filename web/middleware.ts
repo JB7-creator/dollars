@@ -8,7 +8,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/api/health"];
+const PUBLIC_PATHS = ["/login", "/auth"];
 
 export async function middleware(request: NextRequest) {
   const url = SUPA_URL();
@@ -16,6 +16,11 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   if (!url || !anon) return response; // health route reports the missing config
+
+  // API routes NEVER redirect: each route's requireUser() returns a proper 401
+  // JSON. A middleware redirect here would turn fetch() 401s into confusing
+  // 200-HTML / 405 responses.
+  if (request.nextUrl.pathname.startsWith("/api/")) return response;
 
   const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
 
