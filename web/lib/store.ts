@@ -87,7 +87,7 @@ export async function listMemories(ctx: Ctx, limit = 60): Promise<Memory[]> {
 export async function addMemory(ctx: Ctx, kind: string, text: string): Promise<void> {
   const { error } = await ctx.sb
     .from("memories")
-    .insert({ kind: kind.slice(0, 24), text: String(text).slice(0, 1000) });
+    .insert({ user_id: ctx.uid, kind: kind.slice(0, 24), text: String(text).slice(0, 1000) });
   if (error) throw new Error(error.message);
 }
 
@@ -136,7 +136,7 @@ export async function repsRange(ctx: Ctx, fromKey: string, toKey?: string): Prom
 
 export async function addRep(ctx: Ctx, track: string, count = 1): Promise<void> {
   if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("invalid rep count");
-  const { error } = await ctx.sb.from("reps").insert({ track, count });
+  const { error } = await ctx.sb.from("reps").insert({ user_id: ctx.uid, track, count });
   if (error) throw new Error(error.message);
 }
 
@@ -181,7 +181,7 @@ export async function transcriptCount(ctx: Ctx): Promise<number> {
 
 export async function logTurn(ctx: Ctx, persona: string, userMsg: string, reply: string, learned = 0): Promise<void> {
   const { error } = await ctx.sb.from("chat_log").insert({
-    persona, user_msg: String(userMsg).slice(0, 4000),
+    user_id: ctx.uid, persona, user_msg: String(userMsg).slice(0, 4000),
     reply: String(reply).slice(0, 8000), learned,
   });
   if (error) throw new Error(error.message);
@@ -217,7 +217,7 @@ export async function getPlan(ctx: Ctx, kind: string): Promise<Plan | null> {
 }
 
 export async function savePlan(ctx: Ctx, kind: string, text: string): Promise<void> {
-  const { error } = await ctx.sb.from("plans").insert({ kind, text });
+  const { error } = await ctx.sb.from("plans").insert({ user_id: ctx.uid, kind, text });
   if (error) throw new Error(error.message);
 }
 
@@ -244,7 +244,7 @@ export async function saveExam(ctx: Ctx, e: Partial<Exam>): Promise<void> {
   };
   const { error } = e.id
     ? await ctx.sb.from("exam_subjects").update(row).eq("id", e.id)
-    : await ctx.sb.from("exam_subjects").insert(row);
+    : await ctx.sb.from("exam_subjects").insert({ ...row, user_id: ctx.uid });
   if (error) throw new Error(error.message);
 }
 
@@ -264,6 +264,7 @@ export async function listStudy(ctx: Ctx, fromD: string): Promise<StudySession[]
 export async function addStudy(ctx: Ctx, s: { subject: string; topic?: string; minutes: number; quality?: number; type?: string; d?: string }): Promise<void> {
   if (!Number.isFinite(s.minutes) || s.minutes < 0 || s.minutes > 1440) throw new Error("invalid minutes");
   const { error } = await ctx.sb.from("study_sessions").insert({
+    user_id: ctx.uid,
     subject: s.subject, topic: s.topic ?? "", minutes: Math.round(s.minutes),
     quality: s.quality ?? 0, type: s.type ?? "study", ...(s.d ? { d: s.d } : {}),
   });
@@ -285,7 +286,7 @@ export async function listDistractions(ctx: Ctx, days = 30): Promise<Distraction
 export async function addDistraction(ctx: Ctx, source: string, minutes: number, context = ""): Promise<void> {
   const { error } = await ctx.sb
     .from("distraction_log")
-    .insert({ source, minutes, context });
+    .insert({ user_id: ctx.uid, source, minutes, context });
   if (error) throw new Error(error.message);
 }
 
@@ -316,7 +317,7 @@ export async function saveProject(ctx: Ctx, p: Partial<ProjectRow> & { id?: stri
   };
   const { error } = p.id
     ? await ctx.sb.from("projects").update(row).eq("id", p.id)
-    : await ctx.sb.from("projects").insert(row);
+    : await ctx.sb.from("projects").insert({ ...row, user_id: ctx.uid });
   if (error) throw new Error(error.message);
 }
 
@@ -353,7 +354,7 @@ export async function revenueRange(ctx: Ctx, fromD?: string, toD?: string): Prom
 
 export async function addRevenue(ctx: Ctx, amount: number, note = "", d?: string): Promise<void> {
   if (!Number.isFinite(amount) || amount < 0) throw new Error("invalid amount");
-  const { error } = await ctx.sb.from("revenue").insert({ amount, note, ...(d ? { d } : {}) });
+  const { error } = await ctx.sb.from("revenue").insert({ user_id: ctx.uid, amount, note, ...(d ? { d } : {}) });
   if (error) throw new Error(error.message);
 }
 
@@ -379,12 +380,13 @@ export async function listScheduleBlocks(ctx: Ctx, d: string): Promise<ScheduleB
 export async function saveScheduleBlocks(ctx: Ctx, d: string, blocks: Array<Omit<ScheduleBlock, "id" | "d">>): Promise<void> {
   if (!blocks.length) return;
   const rows = blocks.map((b) => ({
+    user_id: ctx.uid,
     d, slot_key: b.slot_key, start_time: b.start_time, end_time: b.end_time,
     track: b.track, title: b.title, status: b.status ?? "pending", proof: b.proof ?? "",
   }));
   const { error } = await ctx.sb
     .from("schedule_blocks")
-    .upsert(rows, { onConflict: "d,slot_key" });
+    .upsert(rows, { onConflict: "user_id,d,slot_key" }); // the real unique constraint
   if (error) throw new Error(error.message);
 }
 

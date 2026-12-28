@@ -44,6 +44,7 @@ export async function recordUsage(
 ): Promise<void> {
   try {
     await ctx.sb.from("provider_usage").insert({
+      user_id: ctx.uid,
       provider: row.provider,
       model: row.model ?? "",
       kind: row.kind,

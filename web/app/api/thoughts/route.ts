@@ -97,6 +97,7 @@ export async function POST(req: Request) {
     const { data: row, error } = await ctx.sb
       .from("thoughts")
       .insert({
+        user_id: ctx.uid,
         raw_text: parsed.data.text,
         source: parsed.data.source,
         kind: "reflection",

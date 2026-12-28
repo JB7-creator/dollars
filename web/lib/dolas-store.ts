@@ -49,6 +49,7 @@ export async function saveGoal(ctx: Ctx, g: GoalPatch): Promise<Goal> {
   }
   if (!row.title) throw new Error("goal title required");
   if (!row.horizon) row.horizon = "annual";
+  row.user_id = ctx.uid; // RLS with-check requires the session uid on the new row
   const { data, error } = await ctx.sb.from("goals").insert(row).select("*");
   if (error) throw new Error(error.message);
   return data[0] as Goal;
@@ -94,6 +95,7 @@ export async function saveTrack(ctx: Ctx, t: Partial<Track> & { slug?: string })
     return data[0] as Track;
   }
   if (!row.slug || !row.name) throw new Error("track slug and name required");
+  row.user_id = ctx.uid; // RLS with-check requires the session uid on the new row
   const { data, error } = await ctx.sb.from("dev_tracks").insert(row).select("*");
   if (error) throw new Error(error.message);
   return data[0] as Track;
